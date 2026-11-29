@@ -11,12 +11,12 @@ import {
 } from "./infrastructure-config.mjs"
 /** 依赖固定为本次核对的 SDK 版本，只为实际选中模板添加。 */
 const PROVIDER_DEPENDENCIES = {
-  redis: "github.com/redis/go-redis/v9 v9.23.0",
+  redis: "github.com/redis/go-redis/v9 v9.24.1",
   ws: "github.com/coder/websocket v1.8.15",
   grpc: "google.golang.org/grpc v1.85.0",
-  rabbitmq: "github.com/rabbitmq/amqp091-go v1.16.0",
+  rabbitmq: "github.com/rabbitmq/amqp091-go v1.17.0",
   kafka: "github.com/twmb/franz-go v1.22.3",
-  nats: "github.com/nats-io/nats.go v1.55.0",
+  nats: "github.com/nats-io/nats.go v1.56.0",
   rocketmq: "github.com/apache/rocketmq-client-go/v2 v2.1.2",
   s3: "github.com/minio/minio-go/v7 v7.4.1",
   aliyun: "github.com/aliyun/aliyun-oss-go-sdk v3.0.2+incompatible",
@@ -278,7 +278,7 @@ export function adaptInfrastructureFile(file, source, options, id) {
       .filter((dependency) => dependency !== undefined)
     if (options.serverDatabase === "mongo") {
       source = source.replace(/^\s*go.mongodb.org\/mongo-driver\/v2 .*\n/gmu, "")
-      dependencies.push("go.mongodb.org/mongo-driver/v2 v2.5.0")
+      dependencies.push("go.mongodb.org/mongo-driver/v2 v2.10.1")
     }
     if (dependencies.length)
       source += `\nrequire (\n${dependencies.map((dependency) => "\t" + dependency).join("\n")}\n)\n`

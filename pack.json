@@ -20,6 +20,7 @@
       },
       "omitFromDownstream": [
         "assets/go-service",
+        "assets/neutral-dependencies",
         "scripts",
         "templates/infrastructure"
       ],

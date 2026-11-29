@@ -5,7 +5,7 @@ description: 在毕方 Harness 中创建或维护 Go/Gin 服务，使用基线�
 
 # Go Server 开发入口
 
-进入 Go 成员，读取 `go.mod`、`configs/config.yaml` 与 `INFRASTRUCTURE.md`，再从实际 handler、service 和 repository 定位改动。运行 `go test ./...` 与 `go run ./cmd/server`。默认监听 `127.0.0.1:8080`。
+进入 Go 成员，读取 `go.mod`、`configs/config.yaml` 与 `INFRASTRUCTURE.md`，再从实际 handler、service 和 repository 定位改动。新生成项目使用 Go 1.27。运行 `go test ./...` 与 `go run ./cmd/server`。默认监听 `127.0.0.1:8080`。
 
 领域能力按已确认需求实施。需要 GraphQL 或身份时可参考 [GraphQL 参考资产](../assets/go-service-graphql/README.md) 与 [账号参考资产](../assets/go-service-user-api/README.md)。启动与发布前按实际环境核对资源配置。
 

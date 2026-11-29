@@ -204,6 +204,7 @@ func (r *bodyCaptureReader) Read(data []byte) (int, error) {
 export async function generateGoServer(root, id, options) {
   const infrastructure = await infrastructureFiles(options)
   const seed = fileURLToPath(new URL("../../assets/go-service/", import.meta.url))
+  const modules = fileURLToPath(new URL("../../assets/neutral-dependencies/", import.meta.url))
   /** 只复制普通模板文件，拒绝链接或特殊文件进入生成结果。 */
   async function copyDirectory(relative) {
     for (const entry of await readdir(path.join(seed, relative), { withFileTypes: true })) {
@@ -211,7 +212,8 @@ export async function generateGoServer(root, id, options) {
       if (entry.isDirectory()) await copyDirectory(file)
       else if (entry.isFile()) {
         if (file === "README.md") continue
-        let source = await readFile(path.join(seed, file), "utf8")
+        const asset = file === "go.mod" || file === "go.sum" ? modules : seed
+        let source = await readFile(path.join(asset, file), "utf8")
         if (file === "configs/config-dev.yaml") {
           source = source
             .replace(/verification:[\s\S]*$/u, "")
@@ -224,7 +226,7 @@ export async function generateGoServer(root, id, options) {
             .replace("应用版本，与 .harness/version-state.json 保持一致。", "源码版本，发布读取合并后生产配置中的 app.version。")
             .replace("header: Accept-Language", "header: X-Lang")
             .replace("alt_header: X-Language", "alt_header: Accept-Language")
-            .replace("    - Authorization", "    - Authorization\n    - X-Lang")
+            .replace("    - Authorization", "    - Authorization\n    - X-Lang\n    - X-Request-Id")
         if (file === "internal/api/router.go") {
           source = source.replace("import (", 'import (\n"os"')
           source = source.replace(
