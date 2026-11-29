@@ -1,0 +1,4 @@
+interface:
+  display_name: "Web Harness：实施验证码与投递"
+  short_description: "实施注册默认验证码与开发页面回显，接通真实邮件后移除回显"
+  default_prompt: "使用 $go-implement-verification 完成当前已确认范围，复用 Workspace 真实成员、契约与相关验证，完成后返回调用方。"

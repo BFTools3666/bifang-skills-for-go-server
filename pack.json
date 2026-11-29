@@ -1,0 +1,108 @@
+{
+  "schemaVersion": 1,
+  "id": "go-server",
+  "title": "Go Server",
+  "repository": { "url": "https://github.com/BFTools3666/bifang-skills-for-go-server", "branch": "main" },
+  "capabilities": [
+    {
+      "id": "go-server.adapter",
+      "title": "Go Server 项目适配器",
+      "phase": "implement",
+      "skill": ".agents/skills/go-implement-service/SKILL.md",
+      "includes": [
+        "go-server.package"
+      ],
+      "projectEntry": true,
+      "hooks": {
+        "initialize": ".agents/skills/go-implement-service/scripts/workspace.mjs",
+        "check": ".agents/skills/go-implement-service/scripts/workspace.mjs",
+        "version": ".agents/skills/go-implement-service/scripts/workspace.mjs"
+      },
+      "omitFromDownstream": [
+        "assets/go-service",
+        "scripts",
+        "templates/infrastructure"
+      ],
+      "downstreamSkill": "references/downstream.md"
+    },
+    {
+      "id": "go-server.local-build",
+      "title": "编译 Go 本地制品",
+      "phase": "deliver",
+      "skill": ".agents/skills/go-build-local/SKILL.md",
+      "requires": [
+        "go-server.adapter"
+      ]
+    },
+    {
+      "id": "go-server.test",
+      "title": "Go 服务行为与联调验证",
+      "phase": "verify",
+      "skill": ".agents/skills/go-test-service/SKILL.md",
+      "requires": [
+        "go-server.adapter"
+      ]
+    },
+    {
+      "id": "go-server.graphql",
+      "title": "Go GraphQL 查询与 REST 边界",
+      "phase": "implement",
+      "skill": ".agents/skills/go-implement-graphql/SKILL.md",
+      "requires": [
+        "go-server.adapter"
+      ],
+      "includes": [
+        "go-server.test"
+      ]
+    },
+    {
+      "id": "go-server.persistence",
+      "title": "Go 数据库与仓储",
+      "phase": "implement",
+      "skill": ".agents/skills/go-implement-persistence/SKILL.md",
+      "requires": [
+        "go-server.adapter"
+      ]
+    },
+    {
+      "id": "go-server.file-operations",
+      "title": "Go 文件操作",
+      "phase": "implement",
+      "skill": ".agents/skills/go-implement-file-operations/SKILL.md",
+      "requires": [
+        "go-server.adapter"
+      ]
+    },
+    {
+      "id": "go-server.external-command",
+      "title": "Go 外部进程",
+      "phase": "implement",
+      "skill": ".agents/skills/go-implement-external-command/SKILL.md",
+      "requires": [
+        "go-server.adapter"
+      ]
+    },
+    {
+      "id": "go-server.email-verification",
+      "title": "Go 邮箱验证码与真实投递",
+      "phase": "implement",
+      "skill": ".agents/skills/go-implement-verification/SKILL.md",
+      "requires": [
+        "go-server.adapter"
+      ]
+    },
+    {
+      "id": "go-server.package",
+      "title": "配置并打包 Go 服务",
+      "phase": "deliver",
+      "skill": ".agents/skills/go-configure-release/SKILL.md",
+      "packageForm": "references/package-form.json",
+      "requires": [
+        "go-server.adapter"
+      ],
+      "hooks": {
+        "ship": ".agents/skills/go-implement-service/scripts/workspace.mjs"
+      }
+    }
+  ]
+}
