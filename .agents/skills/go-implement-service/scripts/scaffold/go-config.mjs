@@ -13,6 +13,8 @@ export function adaptGoConfiguration(source) {
   return source
     .replace('DefaultPath = "configs/config.yaml"', 'DefaultPath = ""')
     .replace("RateLimit RateLimit", 'RateLimit RateLimit `mapstructure:"rate_limit"`')
+    .replace('return a.Env == "prod"', 'return a.Env == "beta" || a.Env == "release"')
+    .replace("// IsProd 表示当前是否为生产环境。", "// IsProd 表示当前使用 beta 或 release 的发布级校验。")
     .replace(
       "// DefaultPath 是基线配置文件的默认相对路径。",
       "// DefaultPath 为空时优先读取当前目录 config.yaml，再兼容 configs/config.yaml。"
@@ -23,16 +25,23 @@ export function adaptGoConfiguration(source) {
     )
     .replace(
       "// ResolveEnv 按显式参数、APP_ENV、配置文件与默认值的顺序确定环境名。",
-      "// ResolveEnv 解析显式参数与 APP_ENV，空值由 Load 从配置文件决定。"
+      "// ResolveEnv 解析显式参数、BIFANG_STAGE 与 APP_ENV，空值由 Load 从配置文件决定。"
     )
+    .replace('if fromEnv := strings.TrimSpace(os.Getenv(EnvKey)); fromEnv != "" {',
+      'if stage := strings.TrimSpace(os.Getenv("BIFANG_STAGE")); stage != "" { return stage }\n' +
+      'if fromEnv := strings.TrimSpace(os.Getenv(EnvKey)); fromEnv != "" {')
     .replace("return DefaultEnv\n}", 'return ""\n}')
     .replace(
       "if c.Server.Port <= 0",
-      'if c.App.Env != "dev" && c.App.Env != "test" && c.App.Env != "prod" {\n return errors.New("config: app.env 必须为 dev、test 或 prod")\n}\nif c.Server.ReadTimeout <= 0 || c.Server.WriteTimeout <= 0 || c.Server.IdleTimeout <= 0 || c.Server.ShutdownTimeout <= 0 {\n return errors.New("config: HTTP 超时必须大于 0")\n}\nif c.App.IsProd() && c.JWT.Secret == "change-me-in-production-please" {\n return errors.New("config: 生产环境必须配置独立 jwt.secret")\n}\nif c.Server.Port <= 0'
+      'if !validStage(c.App.Env) {\n return errors.New("config: app.env 必须为 dev、test、beta 或 release")\n}\nif c.Server.ReadTimeout <= 0 || c.Server.WriteTimeout <= 0 || c.Server.IdleTimeout <= 0 || c.Server.ShutdownTimeout <= 0 {\n return errors.New("config: HTTP 超时必须大于 0")\n}\nif c.App.IsProd() && c.JWT.Secret == "change-me-in-production-please" {\n return errors.New("config: 发布环境必须配置独立 jwt.secret")\n}\nif c.Server.Port <= 0'
     )
 }
 /** 先读配置环境，再合并可选 profile；同目录发布配置优先于开发目录。 */
-export const GO_CONFIG_LOAD = `func Load(path string, env string) (*Config, error) {
+export const GO_CONFIG_LOAD = `func validStage(stage string) bool {
+    return stage == "dev" || stage == "test" || stage == "beta" || stage == "release"
+}
+
+func Load(path string, env string) (*Config, error) {
     if strings.TrimSpace(path) == "" {
         path = "config.yaml"
         if _, err := os.Stat(path); errors.Is(err, fs.ErrNotExist) {
@@ -54,10 +63,14 @@ export const GO_CONFIG_LOAD = `func Load(path string, env string) (*Config, erro
     resolvedEnv := ResolveEnv(env)
     if resolvedEnv == "" { resolvedEnv = instance.GetString("app.env") }
     if resolvedEnv == "" { resolvedEnv = DefaultEnv }
-    if resolvedEnv != "dev" && resolvedEnv != "test" && resolvedEnv != "prod" {
-        return nil, errors.New("config: 环境必须为 dev、test 或 prod")
+    if resolvedEnv == "prod" { resolvedEnv = "release" }
+    if !validStage(resolvedEnv) {
+        return nil, errors.New("config: 环境必须为 dev、test、beta 或 release")
     }
     profile := ProfilePath(path, resolvedEnv)
+    if resolvedEnv == "release" {
+        if _, err := os.Lstat(profile); errors.Is(err, fs.ErrNotExist) { profile = ProfilePath(path, "prod") }
+    }
     if err := readInto(instance, profile); err != nil { return nil, err }
     if _, err := os.Stat(profile); err == nil { loaded = append(loaded, profile) }
     instance.Set("app.env", resolvedEnv)
@@ -99,7 +112,7 @@ func setDefaults(instance *viper.Viper) {
     instance.SetDefault("cors.use_wildcard", false)
 }
 `
-/** 导出配置只合并真实 YAML，不把本机 APP_* 秘密或开发覆盖混入发布包。 */
+/** 导出只合并基线和对应发布阶段的 YAML。 */
 export const GO_RELEASE_CONFIG = `package config
 
 import (
@@ -110,11 +123,24 @@ import (
     "github.com/spf13/viper"
 )
 
-// releaseConfig 读取与发布包一致的生产配置，不加载本机环境变量。
+// PublicationStage 决定预览、构建和归档使用同一份发布配置。
+func PublicationStage() (string, error) {
+    stage := os.Getenv("BIFANG_STAGE")
+    if stage == "" { stage = "release" }
+    if stage != "beta" && stage != "release" { return "", errors.New("config: 发布的 BIFANG_STAGE 应为 beta 或 release") }
+    return stage, nil
+}
+
+// releaseConfig 读取与当前发布包一致的配置。
 func releaseConfig() (*viper.Viper, error) {
+    stage, err := PublicationStage()
+    if err != nil { return nil, err }
+    profile := "configs/config-" + stage + ".yaml"
+    if stage == "release" {
+        if _, err := os.Lstat(profile); errors.Is(err, fs.ErrNotExist) { profile = "configs/config-prod.yaml" }
+    }
     instance := viper.New()
-    // 两个来源均为发布合同的一部分；缺失时不能把开发配置冒充生产配置。
-    for _, file := range []string{"configs/config.yaml", "configs/config-prod.yaml"} {
+    for _, file := range []string{"configs/config.yaml", profile} {
         info, err := os.Lstat(file)
         if err != nil { return nil, fmt.Errorf("config: 发布配置缺失: %w", err) }
         if !info.Mode().IsRegular() { return nil, errors.New("config: 发布配置必须是普通文件") }
@@ -122,7 +148,7 @@ func releaseConfig() (*viper.Viper, error) {
         instance.SetConfigFile(file)
         if err := instance.MergeInConfig(); err != nil { return nil, fmt.Errorf("config: 无法读取发布配置: %w", err) }
     }
-    instance.Set("app.env", "prod")
+    instance.Set("app.env", stage)
     return instance, nil
 }
 
@@ -217,10 +243,10 @@ func bindEnvironment(instance *viper.Viper) error {
     return bind(reflect.TypeOf(Config{}), "")
 }
 `
-/** 生产差异独立维护，合并时保留用户配置的数据库和业务字段。 */
-export const GO_PRODUCTION_CONFIG = `# 发布时与 config.yaml 合并为包内唯一 config.yaml。
+/** 发布差异独立维护，合并时保留用户配置的数据库和业务字段。 */
+export const goPublicationConfig = stage => `# 发布时与 config.yaml 合并为包内唯一 config.yaml。
 app:
-  env: prod
+  env: ${stage}
 server:
   mode: release
 jwt:

@@ -5,6 +5,6 @@ description: 按 Go 成员实际配置核对生产参数，从生产覆盖与基
 
 # 配置并打包 Go Server
 
-1. 用 [打包指引表单](references/package-form.json) 确定部署系统、架构及配置来源。发布能力为 `go-server.package`，目标使用 `GOOS/GOARCH`。
-2. 从 Go 成员读取 `configs/config.yaml` 与 `configs/config-prod.yaml`。用 `go run ./cmd/release-config --output <临时新文件>` 预览生产合并结果。归档配置仅由基线和生产覆盖合并生成。Git 发布版本取合并后的 `app.version`，部署密钥与依赖由目标环境注入。按 [配置核对约定](references/production-config.md) 检查生产参数。
-3. 运行 `go test ./...`，按项目发布流程执行 `go run ./cmd/harness-package <GOOS/GOARCH>`。收集本轮 `dist/server-<系统>-<架构>.zip`，核对二进制、归档中的 `config.yaml` 和版本。在对应目标环境解包启动并检查服务健康状态。
+1. 用 [打包指引表单](https://github.com/BFTools3666/bifang-skills-for-go-server/blob/main/.agents/skills/go-configure-release/references/package-form.json) 确定部署系统、架构及配置来源。发布能力为 `go-server.package`，目标使用 `GOOS/GOARCH`。
+2. 从 Go 成员读取 `configs/config.yaml` 和当前发布阶段的 `configs/config-beta.yaml` 或 `configs/config-release.yaml`。以对应的 `BIFANG_STAGE` 运行 `go run ./cmd/release-config --output <临时新文件>` 预览。Git 发布版本取合并后的 `app.version`。按 [配置核对约定](https://github.com/BFTools3666/bifang-skills-for-go-server/blob/main/.agents/skills/go-configure-release/references/production-config.md) 检查部署参数。
+3. 单元测试通过后，以同一发布阶段执行 `go run ./cmd/harness-package <GOOS/GOARCH>`。核对归档的二进制、`config.yaml` 和版本。beta 归档以 `server-beta-` 开头，正式归档以 `server-` 开头。按本次门禁选择执行目标环境启动和健康检查。

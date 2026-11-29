@@ -84,7 +84,7 @@ Logger 必须位于 ErrorHandler 外层，panic 被恢复后才能拿到真实�
 3. `APP_*` 环境变量
 4. 代码默认值
 
-环境名解析顺序为 `-e/--env` > `APP_ENV` > `app.env` > `dev`。
+生成项目的环境解析顺序为 `-e/--env` > `BIFANG_STAGE` > `APP_ENV` > `app.env` > `dev`。阶段值为 `dev`、`test`、`beta` 和 `release`。
 
 ## 状态
 

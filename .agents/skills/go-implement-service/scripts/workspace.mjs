@@ -37,7 +37,8 @@ export async function initialize({ root, identity, options }) {
     '在此运行 `go run ./cmd/server`，默认监听 `127.0.0.1:8080`。使用 `go test ./...` 验证，' +
     '两个初始探针为 `GET /healthz` 和 `GET /api/v1/system/health-check`。\n\n' +
     '所选驱动见 [INFRASTRUCTURE.md](INFRASTRUCTURE.md)。选用外部驱动后先运行 `go mod tidy`，' +
-    '再补齐相应配置。发布包由 `go run ./cmd/harness-package <目标>` 生成，输入示例 `darwin/arm64`。\n');
+    '再补齐相应配置。使用 `configs/config-dev.yaml`、`config-test.yaml`、`config-beta.yaml` 与 `config-release.yaml` 配置各阶段。' +
+    '发布包由 `go run ./cmd/harness-package <目标>` 生成，跟随 `BIFANG_STAGE`。目标示例 `darwin/arm64`。\n');
   return { member: id, options: selected };
 }
 
@@ -48,10 +49,10 @@ export function check({ root }) {
   return { member: path.relative(root, member) || '.', host: 'go' };
 }
 
-export function version({ root }) {
+export function version({ root, stage = 'release' }) {
   const cwd = locate(root, true);
   const result = spawnSync('go', ['run', './cmd/harness-package', '--version'], {
-    cwd, encoding: 'utf8', timeout: 120_000,
+    cwd, encoding: 'utf8', timeout: 120_000, env: { ...process.env, BIFANG_STAGE: stage },
   });
   if (result.error || result.status !== 0) {
     throw new Error(result.error?.message ?? (result.stderr.trim() || '读取 Go 发布配置版本失败'));
@@ -59,9 +60,10 @@ export function version({ root }) {
   return result.stdout.trim();
 }
 
-export function ship({ root, target }) {
+export function ship({ root, target, stage = 'release' }) {
   if (!targets.test(target)) throw new Error('Go 交付目标应为 darwin|linux|windows 与 amd64|arm64 的组合');
   const cwd = locate(root, true);
-  return { cwd, command: 'go', args: ['run', './cmd/harness-package', target],
-    artifact: path.join(cwd, 'dist', 'server-' + target.replace('/', '-') + '.zip') };
+  const beta = stage === 'beta' && lstatSync(path.join(cwd, 'configs/config-beta.yaml'), { throwIfNoEntry: false })?.isFile();
+  const artifact = 'server-' + (beta ? 'beta-' : '') + target.replace('/', '-') + '.zip';
+  return { cwd, command: 'go', args: ['run', './cmd/harness-package', target], artifact: path.join(cwd, 'dist', artifact) };
 }

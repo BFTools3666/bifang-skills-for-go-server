@@ -6,6 +6,7 @@
   "capabilities": [
     {
       "id": "go-server.adapter",
+      "keywords": ["Go Gin", "后端服务", "REST API", "Go 服务"],
       "title": "Go Server 项目适配器",
       "phase": "implement",
       "skill": ".agents/skills/go-implement-service/SKILL.md",
@@ -85,6 +86,7 @@
     },
     {
       "id": "go-server.email-verification",
+      "keywords": ["邮箱验证码", "SMTP", "注册邮件"],
       "title": "Go 邮箱验证码与真实投递",
       "phase": "implement",
       "skill": ".agents/skills/go-implement-verification/SKILL.md",

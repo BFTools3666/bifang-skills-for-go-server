@@ -27,6 +27,10 @@ func run(target string) error {
 	if !targetPattern.MatchString(target) {
 		return errors.New("请选择 darwin|linux|windows 与 amd64|arm64，例如 darwin/arm64")
 	}
+	channel, err := config.PublicationStage()
+	if err != nil {
+		return err
+	}
 	if _, err := config.ReleaseVersion(); err != nil {
 		return err
 	}
@@ -61,7 +65,11 @@ func run(target string) error {
 	if err := archive(candidate, []string{binary, conf}); err != nil {
 		return err
 	}
-	output := filepath.Join("dist", "server-"+goos+"-"+goarch+".zip")
+	prefix := "server-"
+	if channel == "beta" {
+		prefix += "beta-"
+	}
+	output := filepath.Join("dist", prefix+goos+"-"+goarch+".zip")
 	if err := os.Rename(candidate, output); err != nil {
 		return err
 	}

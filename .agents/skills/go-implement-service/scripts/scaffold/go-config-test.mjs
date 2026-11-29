@@ -15,6 +15,7 @@ const testConfig = "app:\n  env: prod\nserver:\n  port: 8123\ndatabase:\n  drive
 // isolateEnvironment 防止调用方的开发或生产变量改变配置单元测试的输入。
 func isolateEnvironment(t *testing.T) {
     t.Helper()
+    t.Setenv("BIFANG_STAGE", "")
     for _, entry := range os.Environ() {
         key, _, _ := strings.Cut(entry, "=")
         if strings.HasPrefix(key, "APP_") { t.Setenv(key, "") }
@@ -38,6 +39,9 @@ func TestSingleFileEnvironment(t *testing.T) {
     if err != nil || !cfg.App.IsDev() { t.Fatalf("explicit env lost: %v", err) }
     cfg, err = Load(file, "")
     if err != nil || !cfg.App.IsTest() { t.Fatalf("APP_ENV lost: %v", err) }
+    t.Setenv("BIFANG_STAGE", "beta")
+    cfg, err = Load(file, "")
+    if err != nil || cfg.App.Env != "beta" || !cfg.App.IsProd() { t.Fatalf("BIFANG_STAGE lost: %v", err) }
     t.Setenv("APP_DATABASE_DSN", "data/environment.db")
     t.Setenv("APP_JWT_SECRET", "secret-from-explicit-environment")
     stripped := strings.ReplaceAll(testConfig, "  dsn: data/custom.db\n", "")
@@ -87,9 +91,15 @@ func TestReleaseConfiguration(t *testing.T) {
     merged := viper.New()
     merged.SetConfigFile("config.yaml")
     if err := merged.ReadInConfig(); err != nil { t.Fatal(err) }
-    if merged.GetString("app.env") != "prod" || merged.GetString("custom.feature") != "retained" || merged.GetString("database.dsn") != "data/custom.db" || merged.GetBool("log.log_body") { t.Fatal("bad merge") }
+    if merged.GetString("app.env") != "release" || merged.GetString("custom.feature") != "retained" || merged.GetString("database.dsn") != "data/custom.db" || merged.GetBool("log.log_body") { t.Fatal("bad merge") }
     cfg, err := Load("", "")
     if err != nil || cfg.Server.Port != 8123 || !cfg.App.IsProd() { t.Fatalf("default single config not loaded: %v", err) }
     if err := WriteRelease("config.yaml"); err == nil { t.Fatal("overwrote existing export") }
+    t.Setenv("BIFANG_STAGE", "beta")
+    if err := WriteRelease("beta.yaml"); err == nil { t.Fatal("beta must provide its own profile") }
+    if err := os.WriteFile("configs/config-beta.yaml", []byte("server:\n  port: 8222\n"), 0600); err != nil { t.Fatal(err) }
+    if err := WriteRelease("beta.yaml"); err != nil { t.Fatal(err) }
+    cfg, err = Load("beta.yaml", "")
+    if err != nil || cfg.App.Env != "beta" || cfg.Server.Port != 8222 { t.Fatalf("beta configuration not loaded: %v", err) }
 }
 `

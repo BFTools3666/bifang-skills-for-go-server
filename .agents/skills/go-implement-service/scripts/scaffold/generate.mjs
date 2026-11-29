@@ -4,7 +4,7 @@ import { writeNew } from "./files.mjs"
 import {
   adaptGoConfiguration,
   GO_CONFIG_ENVIRONMENT,
-  GO_PRODUCTION_CONFIG,
+  goPublicationConfig,
   GO_RELEASE_CONFIG,
   GO_RELEASE_CONFIG_COMMAND
 } from "./go-config.mjs"
@@ -267,7 +267,9 @@ export async function generateGoServer(root, id, options) {
     (_match, prefix, literal) => prefix + JSON.stringify(String(JSON.parse(literal)) + fixtureYaml)
   )
   for (const [file, source] of [
-    ["configs/config-prod.yaml", GO_PRODUCTION_CONFIG],
+    ["configs/config-test.yaml", "app:\n  env: test\nserver:\n  mode: test\n"],
+    ["configs/config-beta.yaml", goPublicationConfig("beta")],
+    ["configs/config-release.yaml", goPublicationConfig("release")],
     ["internal/config/environment.go", GO_CONFIG_ENVIRONMENT],
     ["internal/config/release_test.go", configurationTest],
     ["internal/config/release.go", GO_RELEASE_CONFIG],
