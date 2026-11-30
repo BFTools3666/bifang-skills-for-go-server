@@ -46,7 +46,11 @@ export function check({ root }) {
   const member = locate(root);
   const text = readFileSync(path.join(member, 'go.mod'), 'utf8');
   if (!/^module\s+\S+/mu.test(text) || !text.includes('github.com/gin-gonic/gin')) throw new Error('需要有效的 Go/Gin 成员');
-  return { member: path.relative(root, member) || '.', host: 'go' };
+  const cwd = path.relative(root, member).split(path.sep).join('/') || '.';
+  return { member: cwd, host: 'go',
+    workspace: { technologies: ['Go', 'Gin'], development: [{ id: 'server', cwd, command: 'go', args: ['run', './cmd/server'] }] },
+    unit: { cwd, command: 'go', args: ['test', '-json', './...'], reporter: 'go-json' },
+  };
 }
 
 export function version({ root, stage = 'release' }) {

@@ -10,6 +10,7 @@
       "title": "Go Server 项目适配器",
       "phase": "implement",
       "skill": ".agents/skills/go-implement-service/SKILL.md",
+      "creationForm": "references/creation-form.json",
       "includes": [
         "go-server.package"
       ],
