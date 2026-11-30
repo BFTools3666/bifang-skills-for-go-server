@@ -6,7 +6,7 @@ Example Service（示例服务）。
 
 ## 技术基线
 
-- Go `>= 1.26.0`
+- Go `>= 1.27.0`
 - Gin 作为 HTTP 框架
 - GORM 作为数据访问层，支持 sqlite / mysql / postgres
 - Viper 负责分层配置，logrus + lumberjack 负责日志

@@ -92,7 +92,9 @@
   },
   "localAdaptations": {
     "go-service/README.md": "说明当前 Node 脚手架、目录占位和 Harness 验证入口。",
-    "go-service/.gitignore": "保留生成的 Go 服务所用忽略规则。"
+    "go-service/.gitignore": "保留生成的 Go 服务所用忽略规则。",
+    "go-service/go.mod": "2026-11-30 升级到 Go 1.27 与全部模块最新稳定版，与 neutral-dependencies/go.mod 一致。",
+    "go-service/go.sum": "随 go.mod 升级由 go mod tidy 重新生成。"
   },
   "generatedBootstrap": {
     "stored": "go-service-graphql/generated/internal/graphql/generated.go",
