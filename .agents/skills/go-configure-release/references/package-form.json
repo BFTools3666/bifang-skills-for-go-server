@@ -7,41 +7,42 @@
       "value": "darwin/amd64",
       "label": "macOS x64",
       "workflow": "ship",
-      "guidance": "收集 dist/server-darwin-amd64.zip。"
+      "guidance": "beta 收集 dist/server-beta-darwin-amd64.zip，release 收集 dist/server-darwin-amd64.zip。"
     },
     {
       "value": "darwin/arm64",
       "label": "macOS ARM64",
       "workflow": "ship",
-      "guidance": "收集 dist/server-darwin-arm64.zip。"
+      "guidance": "beta 收集 dist/server-beta-darwin-arm64.zip，release 收集 dist/server-darwin-arm64.zip。"
     },
     {
       "value": "linux/amd64",
       "label": "Linux x64",
       "workflow": "ship",
-      "guidance": "收集 dist/server-linux-amd64.zip。"
+      "guidance": "beta 收集 dist/server-beta-linux-amd64.zip，release 收集 dist/server-linux-amd64.zip。"
     },
     {
       "value": "linux/arm64",
       "label": "Linux ARM64",
       "workflow": "ship",
-      "guidance": "收集 dist/server-linux-arm64.zip。"
+      "guidance": "beta 收集 dist/server-beta-linux-arm64.zip，release 收集 dist/server-linux-arm64.zip。"
     },
     {
       "value": "windows/amd64",
       "label": "Windows x64",
       "workflow": "ship",
-      "guidance": "收集 dist/server-windows-amd64.zip。"
+      "guidance": "beta 收集 dist/server-beta-windows-amd64.zip，release 收集 dist/server-windows-amd64.zip。"
     },
     {
       "value": "windows/arm64",
       "label": "Windows ARM64",
       "workflow": "ship",
-      "guidance": "收集 dist/server-windows-arm64.zip。"
+      "guidance": "beta 收集 dist/server-beta-windows-arm64.zip，release 收集 dist/server-windows-arm64.zip。"
     }
   ],
   "confirmations": [
-    "核对生产覆盖配置以及部署环境提供的服务依赖和密钥来源。",
+    "核对 config.yaml 与本次 beta 或 release 的覆盖配置，以及部署环境提供的服务依赖和密钥来源。",
+    "沿用旧打包入口的项目以实际入口和产物为准。",
     "记录部署宿主或等效验收环境，供解包后的启动与健康检查使用。"
   ]
 }
