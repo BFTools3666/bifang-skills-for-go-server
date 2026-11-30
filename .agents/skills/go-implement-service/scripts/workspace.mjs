@@ -75,6 +75,8 @@ export function check({ root }) {
   return { member: cwd, host: 'go',
     workspace: { technologies: ['Go', 'Gin'], development: [{ id: 'server', cwd, command: 'go', args: ['run', './cmd/server'] }] },
     unit: { cwd, command: 'go', args: ['test', '-json', './...'], reporter: 'go-json' },
+    ...(memberFile(member, releaseScript, false) || memberFile(member, legacyPackage, false)
+      ? {} : { ready: { version: false, package: false } }),
   };
 }
 
