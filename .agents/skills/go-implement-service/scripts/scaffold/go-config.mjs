@@ -163,8 +163,13 @@ func ReleaseVersion() (string, error) {
 
 // WriteRelease 合并基线与生产配置，生成唯一部署配置；不启动数据库或服务。
 func WriteRelease(output string) error {
+    return writeRelease(output, false)
+}
+
+func writeRelease(output string, requireVersion bool) error {
     instance, err := releaseConfig()
     if err != nil { return err }
+    if requireVersion && instance.GetString("app.version") == "" { return errors.New("config: 生产配置缺少 app.version") }
     // 部署环境秘密可在解压后编辑 config.yaml 或通过显式 APP_* 覆盖注入。
     if _, err := os.Lstat(output); !errors.Is(err, fs.ErrNotExist) {
         if err != nil { return err }
@@ -176,8 +181,8 @@ func WriteRelease(output string) error {
     return instance.WriteConfigAs(output)
 }
 `
-/** 独立命令复用纯 YAML 实现，不导入业务 config 包，避免触发目标自定义 init。 */
-export const GO_RELEASE_CONFIG_COMMAND =
+/** 为 Node 发布入口保留 Viper 的 YAML 合并语义，与业务初始化隔离。 */
+export const GO_RELEASE_CONFIG_BRIDGE =
   GO_RELEASE_CONFIG.replace("package config", "package main").replace(
     '"errors"',
     '"errors"\n    "flag"\n    "net"\n    "strconv"\n    "strings"'
@@ -203,13 +208,20 @@ func writeLocalBaseURL(configuration string, output string) error {
     return errors.Join(writeErr, closeErr)
 }
 
-// main 仅生成单份生产配置与可选公开地址，不连接数据库、监听端口或读取环境秘密。
 func main() {
     output := flag.String("output", "", "输出配置路径")
     localBaseURL := flag.String("local-base-url-output", "", "可选：输出生产配置的本机回环地址")
+    version := flag.Bool("version", false, "输出合并配置中的应用版本")
+    requireVersion := flag.Bool("require-version", false, "导出前校验应用版本")
     flag.Parse()
+    if *version && *output == "" && *localBaseURL == "" && !*requireVersion && flag.NArg() == 0 {
+        value, err := ReleaseVersion()
+        if err != nil { fmt.Fprintln(os.Stderr, err); os.Exit(1) }
+        fmt.Println(value)
+        return
+    }
     if *output == "" || flag.NArg() != 0 { fmt.Fprintln(os.Stderr, "必须提供 --output，且不接受位置参数"); os.Exit(1) }
-    if err := WriteRelease(*output); err != nil { fmt.Fprintln(os.Stderr, err); os.Exit(1) }
+    if err := writeRelease(*output, *requireVersion); err != nil { fmt.Fprintln(os.Stderr, err); os.Exit(1) }
     if *localBaseURL != "" {
         if err := writeLocalBaseURL(*output, *localBaseURL); err != nil { fmt.Fprintln(os.Stderr, err); os.Exit(1) }
     }

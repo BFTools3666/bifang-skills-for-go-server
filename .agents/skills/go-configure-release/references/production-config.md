@@ -2,4 +2,4 @@
 
 发布值由 `configs/config.yaml` 和 `configs/config-beta.yaml` 或 `configs/config-release.yaml` 合并。配置导出与打包使用同一个 `BIFANG_STAGE`。老项目的正式配置可继续读取 `configs/config-prod.yaml`。启动时由目标环境提供密钥和连接参数，并核对监听、CORS、日志与外部资源。
 
-只对已有项目中实际启用的配置项逐项核对。记录已确认的项目事实与变量名，保留变更来源和验收证据。生产 ZIP 中只含服务二进制和合并后的配置；验证其配置权限、`app.env=prod` 与 `app.version`，并在实际目标运行必要探针。
+逐项核对项目已启用的配置，记录项目事实、变量名、变更来源和验收证据。在 Go 成员根运行 `node scripts/harness-release.mjs --output <新文件>` 导出合并配置。生产 ZIP 包含服务二进制和这份配置。验证配置权限、与本次 `BIFANG_STAGE` 一致的 `app.env` 及 `app.version`，并在实际目标运行必要探针。

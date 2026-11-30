@@ -19,10 +19,6 @@
 .env
 .env.*
 
-# Python 工具缓存
-__pycache__/
-*.py[cod]
-
 # 编辑器与 IDE
 .idea/
 .vscode/

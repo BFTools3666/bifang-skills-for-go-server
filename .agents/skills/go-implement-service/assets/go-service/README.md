@@ -32,10 +32,8 @@ internal/pkg/*        可复用基础包
 configs               基线配置与环境配置
 ```
 
-`internal/service/` 在中性脚手架里没有 Go 文件，但**目录本身是确定性的**（`scripts/harness_validation/architecture_requirements.py`
-的必需目录清单与初始化契约检查都会断言它在场），所以放了一个 `.gitkeep` 占位。
-**不要删掉它**：git 无法跟踪空目录，而 `git stash push -u` 会把未跟踪的空目录一并清掉
-（`pop` 也不会恢复），删掉后 `scripts/validate_harness.py` 会直接报「Go 脚手架缺少目录: internal/service」。
+`internal/service/` 是用例编排层。Git 通过 `.gitkeep` 保留模板中的空目录，Node.js 脚手架会将它随服务基线复制到生成项目。
+在 Harness 中用 `node scripts/harness.mjs verify --root <项目根>` 核对受管能力及 Go 成员接线。
 
 ## 快速开始
 

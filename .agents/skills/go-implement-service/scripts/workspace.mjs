@@ -8,22 +8,37 @@ import { writeNew } from './scaffold/files.mjs';
 
 const targets = /^(?:darwin|linux|windows)\/(?:amd64|arm64)$/u;
 const markers = ['go.mod', 'cmd/server/main.go', 'configs/config.yaml', 'internal/api/router.go'];
+const releaseScript = 'scripts/harness-release.mjs';
+const legacyPackage = 'cmd/harness-package/main.go';
 
-function locate(root, release = false) {
+function memberFile(root, relative, strict = true) {
+  const parts = relative.split('/');
+  let current = root;
+  for (const [index, part] of parts.entries()) {
+    current = path.join(current, part);
+    const entry = lstatSync(current, { throwIfNoEntry: false });
+    if (!entry) return false;
+    if (!(index === parts.length - 1 ? entry.isFile() : entry.isDirectory())) {
+      if (!strict) return false;
+      throw new Error('Go 成员文件应为普通文件：' + relative);
+    }
+  }
+  return true;
+}
+
+function locate(root) {
   const nested = path.join(root, path.basename(root) + '_server');
   const state = lstatSync(nested, { throwIfNoEntry: false });
   if (state && !state.isDirectory()) throw new Error('Server 成员应为普通目录');
   const member = state ? nested : root;
-  for (const marker of release ? [...markers, 'cmd/harness-package/main.go'] : markers) {
-    let current = member;
-    const parts = marker.split('/');
-    for (const [index, part] of parts.entries()) {
-      current = path.join(current, part);
-      const entry = lstatSync(current, { throwIfNoEntry: false });
-      if (!(index === parts.length - 1 ? entry?.isFile() : entry?.isDirectory())) throw new Error('Go 成员缺少普通文件：' + marker);
-    }
-  }
+  for (const marker of markers) if (!memberFile(member, marker)) throw new Error('Go 成员缺少普通文件：' + marker);
   return member;
+}
+
+function releaseRunner(cwd, argument) {
+  if (memberFile(cwd, releaseScript, false)) return { command: 'node', args: [releaseScript, argument] };
+  if (memberFile(cwd, legacyPackage)) return { command: 'go', args: ['run', './cmd/harness-package', argument] };
+  throw new Error('Go 成员缺少发布入口：' + releaseScript);
 }
 
 export async function initialize({ root, identity, options }) {
@@ -31,14 +46,15 @@ export async function initialize({ root, identity, options }) {
   const id = identity.projectId + '_server';
   const member = path.join(root, id);
   await generateGoServer(member, id, selected);
-  const source = await readFile(new URL('./package.go.txt', import.meta.url), 'utf8');
-  await writeNew(path.join(member, 'cmd/harness-package/main.go'), source.replaceAll('project_id', id));
+  const source = await readFile(new URL('./harness-release.mjs', import.meta.url), 'utf8');
+  await writeNew(path.join(member, releaseScript), source);
   await writeNew(path.join(member, 'README.md'), '# ' + identity.nameEn + ' Go Server\n\n' +
     '在此运行 `go run ./cmd/server`，默认监听 `127.0.0.1:8080`。使用 `go test ./...` 验证，' +
     '两个初始探针为 `GET /healthz` 和 `GET /api/v1/system/health-check`。\n\n' +
     '所选驱动见 [INFRASTRUCTURE.md](INFRASTRUCTURE.md)。选用外部驱动后先运行 `go mod tidy`，' +
     '再补齐相应配置。使用 `configs/config-dev.yaml`、`config-test.yaml`、`config-beta.yaml` 与 `config-release.yaml` 配置各阶段。' +
-    '发布包由 `go run ./cmd/harness-package <目标>` 生成，跟随 `BIFANG_STAGE`。目标示例 `darwin/arm64`。\n');
+    '用 `node scripts/harness-release.mjs --output <新文件>` 预览合并配置，' +
+    '用 `node scripts/harness-release.mjs <目标>` 生成发布包，两条命令均跟随 `BIFANG_STAGE`。目标示例 `darwin/arm64`。\n');
   return { member: id, options: selected };
 }
 
@@ -54,8 +70,9 @@ export function check({ root }) {
 }
 
 export function version({ root, stage = 'release' }) {
-  const cwd = locate(root, true);
-  const result = spawnSync('go', ['run', './cmd/harness-package', '--version'], {
+  const cwd = locate(root);
+  const { command, args } = releaseRunner(cwd, '--version');
+  const result = spawnSync(command === 'node' ? process.execPath : command, args, {
     cwd, encoding: 'utf8', timeout: 120_000, env: { ...process.env, BIFANG_STAGE: stage },
   });
   if (result.error || result.status !== 0) {
@@ -66,8 +83,10 @@ export function version({ root, stage = 'release' }) {
 
 export function ship({ root, target, stage = 'release' }) {
   if (!targets.test(target)) throw new Error('Go 交付目标应为 darwin|linux|windows 与 amd64|arm64 的组合');
-  const cwd = locate(root, true);
-  const beta = stage === 'beta' && lstatSync(path.join(cwd, 'configs/config-beta.yaml'), { throwIfNoEntry: false })?.isFile();
+  const cwd = locate(root);
+  const runner = releaseRunner(cwd, target);
+  const beta = stage === 'beta' && (runner.command === 'node' ||
+    lstatSync(path.join(cwd, 'configs/config-beta.yaml'), { throwIfNoEntry: false })?.isFile());
   const artifact = 'server-' + (beta ? 'beta-' : '') + target.replace('/', '-') + '.zip';
-  return { cwd, command: 'go', args: ['run', './cmd/harness-package', target], artifact: path.join(cwd, 'dist', artifact) };
+  return { cwd, ...runner, artifact: path.join(cwd, 'dist', artifact) };
 }

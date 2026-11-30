@@ -6,7 +6,7 @@ import {
   GO_CONFIG_ENVIRONMENT,
   goPublicationConfig,
   GO_RELEASE_CONFIG,
-  GO_RELEASE_CONFIG_COMMAND
+  GO_RELEASE_CONFIG_BRIDGE
 } from "./go-config.mjs"
 import { GO_CONFIGURATION_TEST } from "./go-config-test.mjs"
 import { fileURLToPath } from "node:url"
@@ -273,7 +273,7 @@ export async function generateGoServer(root, id, options) {
     ["internal/config/environment.go", GO_CONFIG_ENVIRONMENT],
     ["internal/config/release_test.go", configurationTest],
     ["internal/config/release.go", GO_RELEASE_CONFIG],
-    ["cmd/release-config/main.go", GO_RELEASE_CONFIG_COMMAND]
+    ["internal/harness/releaseconfig/main.go", GO_RELEASE_CONFIG_BRIDGE]
   ]) {
     await writeNew(path.join(root, file), source.replaceAll("project_id", id))
   }

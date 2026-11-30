@@ -93,6 +93,10 @@
     "go-service-graphql/generated/internal/graphql/generated.go": "83a99da20a70204c7e3db0ae4a3ff92b25d77e99b1b2b051b3cd5bd17b45f280",
     "go-service-graphql/internal/graphql/model/models_gen.go": "bd51d5149569d9f4ce0483944ca69525e2b366b19a5bbbaad8344e19f23fbef6"
   },
+  "localAdaptations": {
+    "go-service/README.md": "说明当前 Node 脚手架、目录占位和 Harness 验证入口。",
+    "go-service/.gitignore": "保留生成的 Go 服务所用忽略规则。"
+  },
   "generatedBootstrap": {
     "stored": "go-service-graphql/generated/internal/graphql/generated.go",
     "upstreamPath": "internal/graphql/generated.go",
