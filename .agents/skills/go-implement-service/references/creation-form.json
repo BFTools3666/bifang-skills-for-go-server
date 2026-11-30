@@ -15,6 +15,7 @@
       "id": "serverDatabase",
       "label": "服务端数据库",
       "type": "choice",
+      "required": false,
       "options": [
         {
           "value": "sqlite",
@@ -39,6 +40,7 @@
       "id": "serverCache",
       "label": "服务端缓存",
       "type": "choice",
+      "required": false,
       "options": [
         {
           "value": "memory",
@@ -55,6 +57,7 @@
       "id": "serverPush",
       "label": "服务端数据推送（可选）",
       "type": "choice",
+      "required": false,
       "options": [
         {
           "value": "none",
@@ -79,6 +82,7 @@
       "id": "serverMq",
       "label": "服务端 MQ（可选）",
       "type": "choice",
+      "required": false,
       "options": [
         {
           "value": "none",
@@ -107,6 +111,7 @@
       "id": "serverLog",
       "label": "服务端日志输出",
       "type": "choice",
+      "required": false,
       "options": [
         {
           "value": "console",
@@ -127,6 +132,7 @@
       "id": "serverStorage",
       "label": "服务端 OSS 存储（可选）",
       "type": "choice",
+      "required": false,
       "options": [
         {
           "value": "none",

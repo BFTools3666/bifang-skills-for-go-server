@@ -2,10 +2,7 @@
   "repository": "https://github.com/BFTools366/bifang-golang-harness-template",
   "commit": "63617d62f76f3ddc6b27a6861b3fb5acf36a9dc2",
   "retrievedAt": "2026-10-20",
-  "license": "proprietary; preserve bundled bilingual license",
   "files": {
-    "LICENSE.en.md": "d46dffb86d158cc0988668d9c6bf75fc09af1ea91b556b6081ad2389e38301d4",
-    "LICENSE.zh-CN.md": "d33cfe865634c3d7c2dd44c1c1cb159314c84f47960afa5bcd50a6f5a68d7db3",
     "go-service-graphql/tools.go": "6592c34e16e6f5938f369c4604d92bf21ae421b589c7538461e261fc6d9ff71f",
     "go-service-graphql/README.md": "413214fd0cdc14fb67154d542be2e5abd6a7cbf02bafa9279970c1a5addb1e7d",
     "go-service-graphql/gqlgen.yml": "0aee0716a672c09ff2522bad8bf79d3cfcc5c13f07c233eb5b914aa0fd1881a7",

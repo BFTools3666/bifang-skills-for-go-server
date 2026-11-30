@@ -12,6 +12,6 @@ description: 在毕方项目创建或维护 Go、Gin API 服务时使用。提�
 
 新增或修改领域能力时，向 Harness 项目经理交回实际业务规则、接口、数据结构、兼容影响和适用迁移，使用交接的确认结果实施。
 
-用 `form add --select go-server.adapter` 读取数据库、缓存、推送、消息队列、日志和对象存储选项。值与默认项由 [创建表单](https://github.com/BFTools3666/bifang-skills-for-go-server/blob/main/.agents/skills/go-implement-service/references/creation-form.json) 提供，框架接线读取 `adapterOptions.go-server`。
+用 `form add --workspace-members --phase details --select go-server.adapter`（或新建时的 `form create --workspace-members --phase details --select go-server.adapter`）读取数据库、缓存、推送、消息队列、日志和对象存储选项。值与默认项由 [创建表单](https://github.com/BFTools3666/bifang-skills-for-go-server/blob/main/.agents/skills/go-implement-service/references/creation-form.json) 提供，框架接线读取 `adapterOptions.go-server`。
 
 本包附带 [源 Go 快照说明](https://github.com/BFTools3666/bifang-skills-for-go-server/blob/main/.agents/skills/go-implement-service/assets/UPSTREAM.json)、[GraphQL 引导](https://github.com/BFTools3666/bifang-skills-for-go-server/blob/main/.agents/skills/go-implement-service/assets/go-service-graphql/README.md) 和 [账号引导](https://github.com/BFTools3666/bifang-skills-for-go-server/blob/main/.agents/skills/go-implement-service/assets/go-service-user-api/README.md)。

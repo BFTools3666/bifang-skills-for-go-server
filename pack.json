@@ -6,7 +6,7 @@
   "capabilities": [
     {
       "id": "go-server.adapter",
-      "keywords": ["Go Gin", "后端服务", "REST API", "Go 服务"],
+      "keywords": ["Go Gin", "后端服务", "REST API", "Go 服务", "服务端"],
       "title": "Go Server 项目适配器",
       "phase": "implement",
       "skill": ".agents/skills/go-implement-service/SKILL.md",
@@ -15,14 +15,19 @@
         "go-server.package"
       ],
       "projectEntry": true,
+      "memberSuffix": "server",
+      "workspaceLayout": "flat",
+      "workspaceRole": "backend",
       "hooks": {
         "initialize": ".agents/skills/go-implement-service/scripts/workspace.mjs",
         "check": ".agents/skills/go-implement-service/scripts/workspace.mjs",
+        "detect": ".agents/skills/go-implement-service/scripts/detect-adoption.mjs",
         "version": ".agents/skills/go-implement-service/scripts/workspace.mjs"
       },
       "omitFromDownstream": [
         "assets/go-service",
         "assets/neutral-dependencies",
+        "references/downstream.md",
         "scripts",
         "templates/infrastructure"
       ],
@@ -30,6 +35,7 @@
     },
     {
       "id": "go-server.local-build",
+      "keywords": ["Go 编译", "本地二进制", "开发构建"],
       "title": "编译 Go 本地制品",
       "phase": "deliver",
       "skill": ".agents/skills/go-build-local/SKILL.md",
@@ -39,6 +45,7 @@
     },
     {
       "id": "go-server.test",
+      "keywords": ["Go 测试", "接口测试", "前后端联调", "go test"],
       "title": "Go 服务行为与联调验证",
       "phase": "verify",
       "skill": ".agents/skills/go-test-service/SKILL.md",
@@ -48,6 +55,7 @@
     },
     {
       "id": "go-server.graphql",
+      "keywords": ["GraphQL", "SDL", "Resolver", "列表查询"],
       "title": "Go GraphQL 查询与 REST 边界",
       "phase": "implement",
       "skill": ".agents/skills/go-implement-graphql/SKILL.md",
@@ -60,6 +68,7 @@
     },
     {
       "id": "go-server.persistence",
+      "keywords": ["GORM", "SQLite", "MySQL", "PostgreSQL", "数据库迁移", "仓储"],
       "title": "Go 数据库与仓储",
       "phase": "implement",
       "skill": ".agents/skills/go-implement-persistence/SKILL.md",
@@ -69,6 +78,7 @@
     },
     {
       "id": "go-server.file-operations",
+      "keywords": ["Go 文件读写", "导入导出", "原子写入"],
       "title": "Go 文件操作",
       "phase": "implement",
       "skill": ".agents/skills/go-implement-file-operations/SKILL.md",
@@ -78,6 +88,7 @@
     },
     {
       "id": "go-server.external-command",
+      "keywords": ["Go 外部命令", "exec.CommandContext", "子进程"],
       "title": "Go 外部进程",
       "phase": "implement",
       "skill": ".agents/skills/go-implement-external-command/SKILL.md",
@@ -97,6 +108,7 @@
     },
     {
       "id": "go-server.package",
+      "keywords": ["Go 发布包", "服务打包", "ZIP", "生产配置"],
       "title": "配置并打包 Go 服务",
       "phase": "deliver",
       "skill": ".agents/skills/go-configure-release/SKILL.md",

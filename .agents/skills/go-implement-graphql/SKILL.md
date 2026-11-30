@@ -3,7 +3,7 @@ name: go-implement-graphql
 description: 仅为列表查询或其他带业务查询条件的 GET 类读取实现 Go GraphQL SDL、resolver 和前端 typed Query，其余请求使用 RESTful，复用领域 service。
 ---
 
-# Web Harness：实施 Go 查询契约
+# 实施 Go 查询契约
 
 按 [工程规则](https://github.com/BFTools3666/bifang-web-extension-harness-template/blob/ba9f7d1be6b33c6f6b80e172f24cd6b3ae8114c1/docs/ENGINEERING_RULES.md) 与 [数据访问规范](https://github.com/BFTools3666/bifang-web-extension-harness-template/blob/ba9f7d1be6b33c6f6b80e172f24cd6b3ae8114c1/docs/DATA_ACCESS.md#12-rest-与-graphql-分工)，仅列表查询或其他带业务查询条件的 GET 类读取必须使用 GraphQL，返回单对象、数量或布尔值也适用；其余请求全部 RESTful，路径 ID 和作用域仅定位资源时不算业务查询条件。只为已选查询创建 SDL：按真实返回形状明确条件、字段与授权；分页集合再明确过滤、排序、1-based page/pageSize 和 items/total，不给单对象或标量强加分页。health/me 是锁定来源的引导样例，最终公开 SDL 必须移除这些无条件根字段；不能仅因读取复杂或聚合而改走 GraphQL。已有服务使用其真实 Schema；自建服务复用领域 service/repository，resolver 不复制业务规则。
 

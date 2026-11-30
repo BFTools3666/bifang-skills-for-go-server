@@ -41,6 +41,10 @@ function releaseRunner(cwd, argument) {
   throw new Error('Go 成员缺少发布入口：' + releaseScript);
 }
 
+export function validateOptions({ options = {} }) {
+  return serverOptions(options);
+}
+
 export async function initialize({ root, identity, options, backendClients = [] }) {
   const selected = serverOptions(options);
   const id = identity.projectId + '_server';

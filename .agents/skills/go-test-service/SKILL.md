@@ -3,7 +3,7 @@ name: go-test-service
 description: 针对 Workspace Go 成员的真实接口、持久化与恢复执行相关行为测试和前后端联调，不把测试替身或开发构建当作发布验收。
 ---
 
-# Web Harness：验证 Go 服务行为
+# 验证 Go 服务行为
 
 独立调用时从根 Workspace 和本次请求确定服务成员、操作及变更类型；受委托时复用调用方提供的范围、契约、资源归属和已有证据。普通行为变化只运行相关非空测试；行为保持重构在服务成员 cwd 运行全量 `go test ./...`。默认使用 Go testing、httptest 与临时 SQLite；成功、最高风险失败、越权和重启持久化按本次变化覆盖。
 

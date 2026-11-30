@@ -3,7 +3,7 @@ name: go-implement-verification
 description: 为选定的 Go 邮箱注册操作接入验证码、受控开发模拟或真实投递，复用服务端校验和单次消费资产。
 ---
 
-# Web Harness：实施验证码与投递
+# 实施 Go 验证码与投递
 
 消费已确认的用户域范围、真实服务归属和[身份生成合同](https://github.com/BFTools3666/bifang-web-extension-harness-template/blob/ba9f7d1be6b33c6f6b80e172f24cd6b3ae8114c1/.agents/skills/web-compose-capabilities/knowledge/identity.md#邮箱注册与验证码的生成合同)，完成后返回调用方。自建邮箱注册默认启用验证码；未配置邮件服务时开发环境默认模拟投递，不再询问。基础登录、找回和短信分别判定；已有外部服务遵循可信合同。
 

@@ -3,7 +3,7 @@ name: go-implement-persistence
 description: 为 Workspace Go 服务的实际业务实现 GORM 仓储、SQLite 事务或已确认数据库迁移，处理唯一性、租户隔离、并发与失败恢复。
 ---
 
-# Web Harness：实施 Go 持久化
+# 实施 Go 持久化
 
 从服务成员 go.mod、实际 model/repository、数据生命周期和迁移合同开始，默认复用已有 GORM 与 SQLite；不因未来需求增加 MySQL/PostgreSQL 实例或凭据。schema 变化进入受控迁移；开发空库 AutoMigrate 不能替代生产迁移。
 
