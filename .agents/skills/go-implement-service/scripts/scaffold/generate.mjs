@@ -201,7 +201,7 @@ func (r *bodyCaptureReader) Read(data []byte) (int, error) {
   )
 }
 /** 从受管资产生成中性 Go 服务，按成员 cwd 加载配置，不启用任何业务 Mock。 */
-export async function generateGoServer(root, id, options) {
+export async function generateGoServer(root, id, options, developmentOrigins = []) {
   const infrastructure = await infrastructureFiles(options)
   const seed = fileURLToPath(new URL("../../assets/go-service/", import.meta.url))
   const modules = fileURLToPath(new URL("../../assets/neutral-dependencies/", import.meta.url))
@@ -219,6 +219,12 @@ export async function generateGoServer(root, id, options) {
             .replace(/verification:[\s\S]*$/u, "")
             .replace("log_body: true", "log_body: false")
             .replace("log_header: true", "log_header: false")
+          if (developmentOrigins.length) {
+            const anchor = "    - http://127.0.0.1:5173\n"
+            if (source.split(anchor).length !== 2) throw new Error("Go 开发 CORS 模板发生变化")
+            const origins = [...new Set(developmentOrigins)]
+            source = source.replace(anchor, anchor + origins.map(origin => `    - ${origin}\n`).join(""))
+          }
         }
         if (file === "configs/config.yaml")
           source = source

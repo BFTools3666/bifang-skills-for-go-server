@@ -41,11 +41,16 @@ function releaseRunner(cwd, argument) {
   throw new Error('Go 成员缺少发布入口：' + releaseScript);
 }
 
-export async function initialize({ root, identity, options }) {
+export async function initialize({ root, identity, options, backendClients = [] }) {
   const selected = serverOptions(options);
   const id = identity.projectId + '_server';
   const member = path.join(root, id);
-  await generateGoServer(member, id, selected);
+  const developmentOrigins = backendClients.flatMap(({ id, targetPlatforms }) => {
+    if (id === 'tauri.adapter') return ['http://localhost:1420', 'http://127.0.0.1:1420'];
+    if (id === 'nsh.adapter' && targetPlatforms.includes('web')) return ['http://127.0.0.1:8790'];
+    return [];
+  });
+  await generateGoServer(member, id, selected, developmentOrigins);
   const source = await readFile(new URL('./harness-release.mjs', import.meta.url), 'utf8');
   await writeNew(path.join(member, releaseScript), source);
   await writeNew(path.join(member, 'README.md'), '# ' + identity.nameEn + ' Go Server\n\n' +
