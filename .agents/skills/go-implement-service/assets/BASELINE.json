@@ -1,6 +1,5 @@
 {
-  "repository": "https://github.com/BFTools366/bifang-golang-harness-template",
-  "commit": "63617d62f76f3ddc6b27a6861b3fb5acf36a9dc2",
+  "source": "本包维护的 Go 服务基线快照，文件摘要用于核对下游复制的引导资产",
   "retrievedAt": "2026-10-20",
   "files": {
     "go-service-graphql/tools.go": "6592c34e16e6f5938f369c4604d92bf21ae421b589c7538461e261fc6d9ff71f",
@@ -98,7 +97,7 @@
   },
   "generatedBootstrap": {
     "stored": "go-service-graphql/generated/internal/graphql/generated.go",
-    "upstreamPath": "internal/graphql/generated.go",
+    "targetPath": "internal/graphql/generated.go",
     "purpose": "仅用于首次 codegen 引导；复制到目标原路径并替换 project_id，随后按目标 SDL 重新生成"
   }
 }

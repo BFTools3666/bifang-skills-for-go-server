@@ -1,4 +1,4 @@
-/** 在锁定上游快照之外校准配置加载；业务参数来自 YAML，代码只保留保守退级。 */
+/** 在 Go 基线资产之外校准配置加载；业务参数来自 YAML，代码只保留保守退级。 */
 export function adaptGoConfiguration(source) {
   const loadStart = source.indexOf("func Load(path string, env string)")
   const resolveStart = source.indexOf("// ResolveEnv", loadStart)
