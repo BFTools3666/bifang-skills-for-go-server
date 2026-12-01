@@ -97,7 +97,7 @@ function packageService(goos, goarch, stage) {
     });
     const candidate = path.join(temporary, 'server.zip');
     archive(candidate, [binary, config]);
-    const prefix = stage === 'beta' ? 'server-beta-' : 'server-';
+    const prefix = stage === 'release' ? 'server-' : 'server-' + stage + '-';
     const output = path.join('dist', prefix + goos + '-' + goarch + '.zip');
     fs.renameSync(candidate, output);
     process.stdout.write(output + '\n');
@@ -109,7 +109,7 @@ function packageService(goos, goarch, stage) {
 function main(args) {
   if (args.length === 1 && args[0] === '--help') return process.stdout.write(usage + '\n');
   const stage = process.env.BIFANG_STAGE || 'release';
-  if (stage !== 'beta' && stage !== 'release') throw new Error('发布的 BIFANG_STAGE 应为 beta 或 release');
+  if (!['test', 'beta', 'release'].includes(stage)) throw new Error('发布的 BIFANG_STAGE 应为 test、beta 或 release');
   if (args.length === 1 && args[0] === '--version') return releaseConfig(args, stage);
   const target = args.length === 1 ? targetPattern.exec(args[0]) : null;
   if (target) return packageService(target[1], target[2], stage);

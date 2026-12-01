@@ -41,6 +41,12 @@
       "skill": ".agents/skills/go-build-local/SKILL.md",
       "requires": [
         "go-server.adapter"
+      ],
+      "hooks": {
+        "build": ".agents/skills/go-build-local/scripts/build.mjs"
+      },
+      "omitFromDownstream": [
+        "scripts"
       ]
     },
     {

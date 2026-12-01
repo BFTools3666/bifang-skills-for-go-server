@@ -86,7 +86,7 @@ function entries(zip) {
   return result;
 }
 
-test('generated Node release helper publishes valid beta and release ZIPs only after Go succeeds', {
+test('generated Node release helper publishes distinct test, beta and release ZIPs only after Go succeeds', {
   skip: process.platform === 'win32' && 'fixture uses a POSIX executable on PATH',
 }, async t => {
   const { scratch, root, cwd } = await fixture(t);
@@ -104,6 +104,8 @@ test('generated Node release helper publishes valid beta and release ZIPs only a
   assert.equal(success([releaseScript, '--version'], 'beta'), '2.5.6-beta.1');
 
   const targets = [
+    { target: 'linux/amd64', stage: 'test', file: 'server-test-linux-amd64.zip', binary: 'server',
+      version: '2.5.6', binaryCrc: 0xf89198d0, configCrc: 0xe02a7baa },
     { target: 'linux/amd64', stage: 'release', file: 'server-linux-amd64.zip', binary: 'server',
       version: '2.5.6', binaryCrc: 0xf89198d0, configCrc: 0xe15c03b1 },
     { target: 'windows/arm64', stage: 'beta', file: 'server-beta-windows-arm64.zip', binary: 'server.exe',

@@ -4,6 +4,7 @@
 
 - [能力登记](https://github.com/BFTools3666/bifang-skills-for-go-server/blob/main/pack.json)
 - [工程接线](https://github.com/BFTools3666/bifang-skills-for-go-server/blob/main/.agents/skills/go-implement-service/SKILL.md)
+- [本机开发二进制](https://github.com/BFTools3666/bifang-skills-for-go-server/blob/main/.agents/skills/go-build-local/SKILL.md) 由 Harness 的 `build --local go-server.local-build` 构建并归档。
 - [构建与交付](https://github.com/BFTools3666/bifang-skills-for-go-server/blob/main/.agents/skills/go-configure-release/SKILL.md)
 
 项目如需为调用方准备 Logo 或图标资源，使用 [Harness 的 ui.identity](https://github.com/BFTools3666/bifang-harness/blob/main/.agents/skills/bifang-ui-identity/SKILL.md)。

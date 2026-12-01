@@ -26,7 +26,7 @@ function memberFile(root, relative, strict = true) {
   return true;
 }
 
-function locate(root) {
+export function locate(root) {
   const nested = path.join(root, path.basename(root) + '_server');
   const state = lstatSync(nested, { throwIfNoEntry: false });
   if (state && !state.isDirectory()) throw new Error('Server 成员应为普通目录');
@@ -35,8 +35,9 @@ function locate(root) {
   return member;
 }
 
-function releaseRunner(cwd, argument) {
+function releaseRunner(cwd, argument, stage) {
   if (memberFile(cwd, releaseScript, false)) return { command: 'node', args: [releaseScript, argument] };
+  if (stage === 'test') throw new Error('test 发布需要支持 config-test.yaml 的 ' + releaseScript + ' 和 Go 配置导出入口');
   if (memberFile(cwd, legacyPackage)) return { command: 'go', args: ['run', './cmd/harness-package', argument] };
   throw new Error('Go 成员缺少发布入口：' + releaseScript);
 }
@@ -62,8 +63,9 @@ export async function initialize({ root, identity, options, backendClients = [] 
     '两个初始探针为 `GET /healthz` 和 `GET /api/v1/system/health-check`。\n\n' +
     '所选驱动见 [INFRASTRUCTURE.md](INFRASTRUCTURE.md)。选用外部驱动后先运行 `go mod tidy`，' +
     '再补齐相应配置。使用 `configs/config-dev.yaml`、`config-test.yaml`、`config-beta.yaml` 与 `config-release.yaml` 配置各阶段。' +
+    '选择 `go-server.local-build` 后可通过 Harness 的 `build --local go-server.local-build` 构建并收集本机开发二进制。\n\n' +
     '用 `node scripts/harness-release.mjs --output <新文件>` 预览合并配置，' +
-    '用 `node scripts/harness-release.mjs <目标>` 生成发布包，两条命令均跟随 `BIFANG_STAGE`。目标示例 `darwin/arm64`。\n');
+    '由 Harness 的 `build` 入口调用成员打包脚本，按发布阶段收集并归档 ZIP。目标示例 `darwin/arm64`。\n');
   return { member: id, options: selected };
 }
 
@@ -82,7 +84,7 @@ export function check({ root }) {
 
 export function version({ root, stage = 'release' }) {
   const cwd = locate(root);
-  const { command, args } = releaseRunner(cwd, '--version');
+  const { command, args } = releaseRunner(cwd, '--version', stage);
   const result = spawnSync(command === 'node' ? process.execPath : command, args, {
     cwd, encoding: 'utf8', timeout: 120_000, env: { ...process.env, BIFANG_STAGE: stage },
   });
@@ -95,9 +97,9 @@ export function version({ root, stage = 'release' }) {
 export function ship({ root, target, stage = 'release' }) {
   if (!targets.test(target)) throw new Error('Go 交付目标应为 darwin|linux|windows 与 amd64|arm64 的组合');
   const cwd = locate(root);
-  const runner = releaseRunner(cwd, target);
+  const runner = releaseRunner(cwd, target, stage);
   const beta = stage === 'beta' && (runner.command === 'node' ||
     lstatSync(path.join(cwd, 'configs/config-beta.yaml'), { throwIfNoEntry: false })?.isFile());
-  const artifact = 'server-' + (beta ? 'beta-' : '') + target.replace('/', '-') + '.zip';
+  const artifact = 'server-' + (stage === 'test' || beta ? stage + '-' : '') + target.replace('/', '-') + '.zip';
   return { cwd, ...runner, artifact: path.join(cwd, 'dist', artifact) };
 }

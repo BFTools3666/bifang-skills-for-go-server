@@ -229,7 +229,7 @@ export async function generateGoServer(root, id, options, developmentOrigins = [
         if (file === "configs/config.yaml")
           source = source
             .replace("host: 0.0.0.0", "host: 127.0.0.1")
-            .replace("应用版本，与 .harness/version-state.json 保持一致。", "源码版本，发布读取合并后生产配置中的 app.version。")
+            .replace("应用版本，与 .harness/version-state.json 保持一致。", "源码版本，发布读取合并后所选渠道配置中的 app.version。")
             .replace("header: Accept-Language", "header: X-Lang")
             .replace("alt_header: X-Language", "alt_header: Accept-Language")
             .replace("    - Authorization", "    - Authorization\n    - X-Lang\n    - X-Request-Id")

@@ -127,7 +127,7 @@ import (
 func PublicationStage() (string, error) {
     stage := os.Getenv("BIFANG_STAGE")
     if stage == "" { stage = "release" }
-    if stage != "beta" && stage != "release" { return "", errors.New("config: 发布的 BIFANG_STAGE 应为 beta 或 release") }
+    if stage != "test" && stage != "beta" && stage != "release" { return "", errors.New("config: 发布的 BIFANG_STAGE 应为 test、beta 或 release") }
     return stage, nil
 }
 
@@ -157,11 +157,11 @@ func ReleaseVersion() (string, error) {
     instance, err := releaseConfig()
     if err != nil { return "", err }
     version := instance.GetString("app.version")
-    if version == "" { return "", errors.New("config: 生产配置缺少 app.version") }
+    if version == "" { return "", errors.New("config: 发布配置缺少 app.version") }
     return version, nil
 }
 
-// WriteRelease 合并基线与生产配置，生成唯一部署配置；不启动数据库或服务。
+// WriteRelease 合并基线与所选渠道配置，生成唯一部署配置；不启动数据库或服务。
 func WriteRelease(output string) error {
     return writeRelease(output, false)
 }
@@ -169,7 +169,7 @@ func WriteRelease(output string) error {
 func writeRelease(output string, requireVersion bool) error {
     instance, err := releaseConfig()
     if err != nil { return err }
-    if requireVersion && instance.GetString("app.version") == "" { return errors.New("config: 生产配置缺少 app.version") }
+    if requireVersion && instance.GetString("app.version") == "" { return errors.New("config: 发布配置缺少 app.version") }
     // 部署环境秘密可在解压后编辑 config.yaml 或通过显式 APP_* 覆盖注入。
     if _, err := os.Lstat(output); !errors.Is(err, fs.ErrNotExist) {
         if err != nil { return err }
