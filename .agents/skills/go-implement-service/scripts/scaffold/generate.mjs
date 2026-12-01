@@ -211,7 +211,8 @@ export async function generateGoServer(root, id, options, developmentOrigins = [
       const file = path.posix.join(relative, entry.name)
       if (entry.isDirectory()) await copyDirectory(file)
       else if (entry.isFile()) {
-        if (file === "README.md") continue
+        // The stage configuration owns app.version in Harness projects.
+        if (file === "README.md" || file === "internal/pkg/identity/brand.go") continue
         const asset = file === "go.mod" || file === "go.sum" ? modules : seed
         let source = await readFile(path.join(asset, file), "utf8")
         if (file === "configs/config-dev.yaml") {

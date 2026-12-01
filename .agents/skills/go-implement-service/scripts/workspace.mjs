@@ -103,3 +103,27 @@ export function ship({ root, target, stage = 'release' }) {
   const artifact = 'server-' + (stage === 'test' || beta ? stage + '-' : '') + target.replace('/', '-') + '.zip';
   return { cwd, ...runner, artifact: path.join(cwd, 'dist', artifact) };
 }
+
+// Prefer the active profile's app.version override, then the shared configuration.
+export function renderVersion({ root, stage, currentVersion, expectedVersion, editText }) {
+  const member = locate(root);
+  const profile = 'configs/config-' + stage + '.yaml';
+  const override = memberFile(member, profile) ? profile : 'configs/config-prod.yaml';
+  const app = /^app:[ \t]*(?:#[^\r\n]*)?\r?\n(?:[ \t]+[^\r\n]*(?:\r?\n|$)|\r?\n|#[^\r\n]*(?:\r?\n|$))*/mu;
+  for (const name of [override, 'configs/config.yaml']) {
+    if (!memberFile(member, name)) continue;
+    const source = readFileSync(path.join(member, name), 'utf8');
+    const section = app.exec(source)?.[0];
+    if (!section) continue;
+    const indent = /^([ ]+)\w[\w-]*:/mu.exec(section)?.[1];
+    if (!indent) continue;
+    const field = new RegExp('^(' + indent + 'version:[ \\t]*)(["\']?)([0-9.]+)\\2(?=[ \\t]*(?:#[^\\r\\n]*)?\\r?$)', 'mu');
+    if (!field.test(section)) continue;
+    if (field.exec(section)[3] !== currentVersion) break;
+    const relative = path.relative(root, path.join(member, name));
+    editText(relative, text => text.replace(app, table => table.replace(field,
+      (_, prefix, quote) => prefix + quote + expectedVersion + quote)));
+    return;
+  }
+  throw new Error('无法定位有效的 app.version，请在所选阶段的配置中更新版本到 ' + expectedVersion);
+}

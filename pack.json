@@ -22,7 +22,8 @@
         "initialize": ".agents/skills/go-implement-service/scripts/workspace.mjs",
         "check": ".agents/skills/go-implement-service/scripts/workspace.mjs",
         "detect": ".agents/skills/go-implement-service/scripts/detect-adoption.mjs",
-        "version": ".agents/skills/go-implement-service/scripts/workspace.mjs"
+        "version": ".agents/skills/go-implement-service/scripts/workspace.mjs",
+        "renderVersion": ".agents/skills/go-implement-service/scripts/workspace.mjs"
       },
       "omitFromDownstream": [
         "assets/go-service",
