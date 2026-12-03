@@ -1,11 +1,15 @@
 import assert from 'node:assert/strict';
-import { spawnSync } from 'node:child_process';
+import { spawn, spawnSync } from 'node:child_process';
+import { createHash } from 'node:crypto';
+import { once } from 'node:events';
 import fs from 'node:fs';
+import net from 'node:net';
 import os from 'node:os';
 import path from 'node:path';
 import test from 'node:test';
+import { setTimeout as delay } from 'node:timers/promises';
 import { inflateRawSync } from 'node:zlib';
-import { initialize, ship } from '../.agents/skills/go-implement-service/scripts/workspace.mjs';
+import { initialize, ship, verifyArtifacts } from '../.agents/skills/go-implement-service/scripts/workspace.mjs';
 
 const releaseScript = 'scripts/harness-release.mjs';
 
@@ -54,7 +58,7 @@ if (action === 'run') {
   return [bin, path.dirname(process.execPath), process.env.PATH].filter(Boolean).join(path.delimiter);
 }
 
-function entries(zip) {
+function entries(zip, decode = true) {
   const end = zip.length - 22;
   assert.equal(zip.readUInt32LE(end), 0x06054b50);
   const count = zip.readUInt16LE(end + 10);
@@ -79,7 +83,7 @@ function entries(zip) {
     const data = local + 30 + nameLength + zip.readUInt16LE(local + 28);
     const content = inflateRawSync(zip.subarray(data, data + compressedSize));
     assert.equal(content.length, zip.readUInt32LE(central + 24));
-    result.set(name, { content: content.toString('utf8'), mode, crc });
+    result.set(name, { content: decode ? content.toString('utf8') : content, mode, crc });
     central += 46 + nameLength + zip.readUInt16LE(central + 30) + zip.readUInt16LE(central + 32);
   }
   assert.equal(central, end);
@@ -129,6 +133,85 @@ test('generated Node release helper publishes distinct test, beta and release ZI
   const unpublished = run([releaseScript, 'linux/arm64'], 'release', '1');
   assert.equal(unpublished.status, 1, unpublished.stderr || unpublished.error?.message);
   assert.deepEqual(fs.readdirSync(path.join(cwd, 'dist')).sort(), targets.map(item => item.file).sort());
+});
+
+test('verifies a collected Go ZIP against stage settings and starts the native binary from the archive', {
+  timeout: 180_000,
+}, async t => {
+  const go = spawnSync('go', ['env', '-json', 'GOHOSTOS', 'GOHOSTARCH'], { encoding: 'utf8' });
+  if (go.error?.code === 'ENOENT') return t.skip('Go toolchain unavailable');
+  assert.equal(go.status, 0, go.stderr);
+  const { GOHOSTOS: platform, GOHOSTARCH: arch } = JSON.parse(go.stdout);
+  const target = platform + '/' + arch;
+  if (!/^(darwin|linux|windows)\/(amd64|arm64)$/u.test(target)) return t.skip('host is not a Go package target');
+
+  const { root, cwd, scratch } = await fixture(t);
+  const identity = { source: 'commit', stage: 'release' };
+  const route = ship({ root, target, stage: identity.stage });
+  const env = { ...process.env, BIFANG_STAGE: identity.stage };
+  const built = spawnSync(process.execPath, route.args, { cwd, env, encoding: 'utf8', timeout: 120_000 });
+  assert.equal(built.status, 0, built.stderr || built.error?.message);
+  const archived = path.join(scratch, 'artifact.zip');
+  fs.copyFileSync(route.artifact, archived);
+  const artifacts = [archived];
+  const { archive, startup } = verifyArtifacts({ root, route, identity, artifacts });
+  assert.equal(archive.status, 'passed');
+  assert.equal(archive.target, target);
+  assert.equal(archive.stageConfig, 'matched');
+  assert.equal(startup.status, 'not-run');
+  assert.deepEqual(startup.args, ['-c', 'config.yaml', '-e', 'release']);
+  assert.deepEqual(startup.environmentPrecedence, ['-e', 'BIFANG_STAGE', 'APP_ENV', 'config.yaml app.env', 'default']);
+
+  const configPath = path.join(cwd, 'configs', 'config-release.yaml');
+  const configured = fs.readFileSync(configPath, 'utf8');
+  fs.writeFileSync(configPath, configured.replace('level: warn', 'level: error'));
+  assert.throws(() => verifyArtifacts({ root, route, identity, artifacts }), /与所选阶段的合并配置不一致/u);
+  fs.writeFileSync(configPath, configured);
+  const badTarget = platform + '/' + (arch === 'amd64' ? 'arm64' : 'amd64');
+  assert.throws(() => verifyArtifacts({ root, route: { ...route, target: badTarget }, identity, artifacts }), /二进制目标/u);
+
+  const unpacked = path.join(scratch, 'unpacked');
+  fs.mkdirSync(unpacked);
+  for (const [name, file] of entries(fs.readFileSync(archived), false)) {
+    fs.writeFileSync(path.join(unpacked, name), file.content, { mode: file.mode });
+  }
+  const packagedConfig = fs.readFileSync(path.join(unpacked, startup.config));
+  assert.equal(archive.configSha256, createHash('sha256').update(packagedConfig).digest('hex'));
+
+  const listener = net.createServer().listen(0, '127.0.0.1');
+  await once(listener, 'listening');
+  const port = listener.address().port;
+  await new Promise((resolve, reject) => listener.close(error => error ? reject(error) : resolve()));
+  const runtime = Object.fromEntries(Object.entries(process.env).filter(([key]) => !key.startsWith('APP_')));
+  let output = '';
+  const server = spawn(path.join(unpacked, startup.executable), startup.args, {
+    cwd: unpacked,
+    env: { ...runtime, BIFANG_STAGE: 'test', APP_ENV: 'dev', APP_SERVER_HOST: '127.0.0.1',
+      APP_SERVER_PORT: String(port), APP_JWT_SECRET: 'only-used-by-package-test', APP_DATABASE_DSN: 'data/test.db' },
+  });
+  const closed = once(server, 'close');
+  server.stderr.on('data', bytes => { output += bytes; });
+  try {
+    const baseUrl = 'http://127.0.0.1:' + port;
+    let payload;
+    for (let retry = 0; retry < 60 && server.exitCode === null; retry++) {
+      const response = await fetch(baseUrl + '/api/v1/system/health-check', {
+        signal: AbortSignal.timeout(200),
+      }).catch(() => undefined);
+      if (response?.ok) {
+        payload = (await response.json()).data;
+        break;
+      }
+      await delay(100);
+    }
+    assert.ok(payload?.available, output);
+    assert.equal(payload.env, 'release');
+    assert.equal(payload.version, '0.1.0');
+    assert.equal(await (await fetch(baseUrl + '/healthz', { signal: AbortSignal.timeout(1_000) })).text(), 'ok');
+  } finally {
+    server.kill('SIGTERM');
+    await closed;
+  }
 });
 
 test('Go ship retains the existing legacy route and beta archive naming', {

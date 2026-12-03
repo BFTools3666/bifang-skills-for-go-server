@@ -1,7 +1,9 @@
 import { spawnSync } from 'node:child_process';
-import { lstatSync, readFileSync } from 'node:fs';
+import { lstatSync, mkdtempSync, readFileSync, rmSync } from 'node:fs';
 import { readFile } from 'node:fs/promises';
+import os from 'node:os';
 import path from 'node:path';
+import { fileURLToPath } from 'node:url';
 import { generateGoServer } from './scaffold/generate.mjs';
 import { serverOptions } from './scaffold/options.mjs';
 import { writeNew } from './scaffold/files.mjs';
@@ -10,6 +12,8 @@ const targets = /^(?:darwin|linux|windows)\/(?:amd64|arm64)$/u;
 const markers = ['go.mod', 'cmd/server/main.go', 'configs/config.yaml', 'internal/api/router.go'];
 const releaseScript = 'scripts/harness-release.mjs';
 const legacyPackage = 'cmd/harness-package/main.go';
+const legacyExporter = 'cmd/release-config/main.go';
+const packageVerifier = fileURLToPath(new URL('./verify-package.go', import.meta.url));
 
 function memberFile(root, relative, strict = true) {
   const parts = relative.split('/');
@@ -102,6 +106,87 @@ export function ship({ root, target, stage = 'release' }) {
     lstatSync(path.join(cwd, 'configs/config-beta.yaml'), { throwIfNoEntry: false })?.isFile());
   const artifact = 'server-' + (stage === 'test' || beta ? stage + '-' : '') + target.replace('/', '-') + '.zip';
   return { cwd, ...runner, artifact: path.join(cwd, 'dist', artifact) };
+}
+
+function inspectionCommand(command, args, { cwd, env }, label) {
+  const result = spawnSync(command, args, { cwd, env, encoding: 'utf8', timeout: 120_000 });
+  if (result.error || result.status !== 0) {
+    throw new Error(label + '：' + (result.error?.message ?? (result.stderr.trim() || '命令执行失败')));
+  }
+  return result.stdout.trim();
+}
+
+function startupEvidence(cwd, binary, stage) {
+  const command = binary.endsWith('.exe') ? '.\\' + binary : './' + binary;
+  const startup = readFileSync(path.join(cwd, 'cmd/server/main.go'), 'utf8');
+  if (!/\bflag\.StringVar\s*\(\s*&\w+\s*,\s*"c"/u.test(startup) ||
+      !/\bflag\.StringVar\s*\(\s*&\w+\s*,\s*"e"/u.test(startup) ||
+      !memberFile(cwd, 'internal/config/config.go', false)) {
+    return { workingDirectory: '.', executable: binary, config: 'config.yaml', status: 'undeclared' };
+  }
+  const loader = readFileSync(path.join(cwd, 'internal/config/config.go'), 'utf8');
+  const productionAlias = /\bIsProd\(\)\s+bool\s*\{\s*return\s+\w+\.Env\s*==\s*"prod"\s*\}/u.test(loader);
+  const runtimeEnvironment = productionAlias && ['beta', 'release'].includes(stage) ? 'prod' : stage;
+  const envKey = /^\s*EnvKey\s*=\s*"([A-Z_][A-Z0-9_]*)"/mu.exec(loader)?.[1];
+  const environmentVariables = [
+    ...(loader.includes('os.Getenv("BIFANG_STAGE")') ? ['BIFANG_STAGE'] : []),
+    ...(envKey && loader.includes('os.Getenv(EnvKey)') ? [envKey] : []),
+  ];
+  const configFallback = /resolvedEnv\s*=\s*\w+\.GetString\("app\.env"\)/u.test(loader);
+  return {
+    workingDirectory: '.', executable: binary, command, args: ['-c', 'config.yaml', '-e', runtimeEnvironment],
+    config: 'config.yaml', runtimeEnvironment, environmentVariables,
+    environmentPrecedence: ['-e', ...environmentVariables, ...(configFallback ? ['config.yaml app.env'] : []), 'default'],
+    status: 'not-run',
+  };
+}
+
+export function verifyArtifacts({ root, route, identity, artifacts }) {
+  const stage = identity.stage;
+  const target = route.target ?? route.args.at(-1);
+  if (!targets.test(target) || !['test', 'beta', 'release'].includes(stage)) {
+    throw new Error('Go ZIP 验收需要有效的打包目标和阶段');
+  }
+  if (artifacts.length !== 1 || path.extname(artifacts[0]) !== '.zip' || !path.isAbsolute(artifacts[0])) {
+    throw new Error('Go ZIP 验收需要本次收集的归档副本');
+  }
+  const cwd = locate(root);
+  const binary = target.startsWith('windows/') ? 'server.exe' : 'server';
+  const env = { ...process.env, BIFANG_STAGE: stage };
+  delete env.GOOS;
+  delete env.GOARCH;
+  const scratch = mkdtempSync(path.join(os.tmpdir(), 'bifang-go-package-check-'));
+  try {
+    const file = path.join(scratch, 'config.yaml');
+    let expectedConfig = '';
+    if (route.command === 'node') {
+      inspectionCommand(process.execPath, [releaseScript, '--output', file], { cwd, env }, 'Go 阶段配置导出失败');
+      expectedConfig = file;
+    } else if (memberFile(cwd, legacyExporter, false)) {
+      inspectionCommand('go', ['run', './cmd/release-config', '--output', file], { cwd, env }, 'Go 阶段配置导出失败');
+      expectedConfig = file;
+    } else if (identity.source === 'commit') {
+      throw new Error('按提交打包需要可导出阶段配置的 Go 入口：' + releaseScript + ' 或 ' + legacyExporter);
+    }
+    const startup = startupEvidence(cwd, binary, stage);
+    if (expectedConfig) {
+      const exported = readFileSync(expectedConfig, 'utf8');
+      const app = /^app:[ \t]*(?:#[^\r\n]*)?\r?\n((?:[ \t]+[^\r\n]*(?:\r?\n|$))*)/mu.exec(exported)?.[1] ?? '';
+      const environment = /^[ \t]+env:[ \t]*(["']?)(dev|test|beta|release|prod)\1[ \t]*(?:#[^\r\n]*)?$/mu.exec(app)?.[2];
+      if (environment !== stage && (!environment || environment !== startup.runtimeEnvironment)) {
+        throw new Error('Go 合并配置中的 app.env 与所选阶段不一致：' + stage);
+      }
+    }
+    const configSha256 = inspectionCommand('go', ['run', packageVerifier, artifacts[0], expectedConfig, target, binary],
+      { cwd: scratch, env: { ...env, GOWORK: 'off', GO111MODULE: 'off' } }, 'Go ZIP 验收失败');
+    return {
+      archive: { status: 'passed', binary, target, config: 'config.yaml', configSha256,
+        stageConfig: expectedConfig ? 'matched' : 'unverified' },
+      startup,
+    };
+  } finally {
+    rmSync(scratch, { recursive: true, force: true });
+  }
 }
 
 // Prefer the active profile's app.version override, then the shared configuration.
