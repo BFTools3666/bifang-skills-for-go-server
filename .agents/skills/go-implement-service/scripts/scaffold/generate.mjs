@@ -214,7 +214,7 @@ export async function generateGoServer(root, id, options, developmentOrigins = [
         // The stage configuration owns app.version in Harness projects.
         if (file === "README.md" || file === "internal/pkg/identity/brand.go") continue
         const asset = file === "go.mod" || file === "go.sum" ? modules : seed
-        let source = await readFile(path.join(asset, file), "utf8")
+        let source = (await readFile(path.join(asset, file), "utf8")).replaceAll("\r\n", "\n")
         if (file === "configs/config-dev.yaml") {
           source = source
             .replace(/verification:[\s\S]*$/u, "")

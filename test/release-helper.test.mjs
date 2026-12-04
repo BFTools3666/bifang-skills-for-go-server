@@ -13,15 +13,24 @@ import { initialize, ship, verifyArtifacts } from '../.agents/skills/go-implemen
 
 const releaseScript = 'scripts/harness-release.mjs';
 
-async function fixture(t) {
+async function fixture(t, backendClients) {
   const scratch = fs.mkdtempSync(path.join(os.tmpdir(), 'bifang-go-release-'));
   t.after(() => fs.rmSync(scratch, { recursive: true, force: true }));
   const projectId = 'release_fixture';
   const root = path.join(scratch, projectId);
   fs.mkdirSync(root);
-  const { member } = await initialize({ root, identity: { projectId, nameEn: 'Release Fixture' }, options: {} });
+  const { member } = await initialize({ root, identity: { projectId, nameEn: 'Release Fixture' }, options: {}, backendClients });
   return { scratch, root, cwd: path.join(root, member) };
 }
+
+test('initializes a Go service with development origins on the host checkout', async t => {
+  const { cwd } = await fixture(t, [{ id: 'tauri.adapter', targetPlatforms: ['desktop'] }]);
+  const config = fs.readFileSync(path.join(cwd, 'configs', 'config-dev.yaml'), 'utf8');
+  assert.match(config, /^\s+- http:\/\/127\.0\.0\.1:5173$/mu);
+  assert.match(config, /^\s+- http:\/\/localhost:1420$/mu);
+  assert.match(config, /^\s+- http:\/\/127\.0\.0\.1:1420$/mu);
+  assert.ok(fs.existsSync(path.join(cwd, 'internal', 'middleware', 'logger_test.go')));
+});
 
 function fakeGo(scratch) {
   const bin = path.join(scratch, 'bin');
