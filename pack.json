@@ -6,7 +6,7 @@
   "capabilities": [
     {
       "id": "go-server.adapter",
-      "keywords": ["Go Gin", "后端服务", "REST API", "Go 服务", "服务端"],
+      "keywords": ["Go Gin", "后端服务", "REST API", "Go 服务", "服务端", "Swagger", "OpenAPI", "API 文档", "缓存", "Redis", "WebSocket", "SSE", "gRPC", "推送", "消息队列", "RabbitMQ", "Kafka", "NATS", "RocketMQ", "日志", "对象存储", "S3", "MinIO", "OSS", "COS"],
       "title": "Go Server 项目适配器",
       "phase": "implement",
       "skill": ".agents/skills/go-implement-service/SKILL.md",
@@ -75,7 +75,7 @@
     },
     {
       "id": "go-server.persistence",
-      "keywords": ["GORM", "SQLite", "MySQL", "PostgreSQL", "数据库迁移", "仓储"],
+      "keywords": ["GORM", "SQLite", "MySQL", "PostgreSQL", "MongoDB", "MongoDB Go Driver", "BSON", "数据库迁移", "仓储"],
       "title": "Go 数据库与仓储",
       "phase": "implement",
       "skill": ".agents/skills/go-implement-persistence/SKILL.md",
