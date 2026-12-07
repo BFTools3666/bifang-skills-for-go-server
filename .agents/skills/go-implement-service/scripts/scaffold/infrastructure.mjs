@@ -15,7 +15,7 @@ const PROVIDER_DEPENDENCIES = {
   ws: "github.com/coder/websocket v1.8.15",
   grpc: "google.golang.org/grpc v1.85.0",
   rabbitmq: "github.com/rabbitmq/amqp091-go v1.17.0",
-  kafka: "github.com/twmb/franz-go v1.22.3",
+  kafka: "github.com/twmb/franz-go v1.22.4",
   nats: "github.com/nats-io/nats.go v1.56.0",
   rocketmq: "github.com/apache/rocketmq-client-go/v2 v2.1.2",
   s3: "github.com/minio/minio-go/v7 v7.4.1",

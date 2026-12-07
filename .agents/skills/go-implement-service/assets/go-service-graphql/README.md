@@ -82,9 +82,9 @@ internal/api/v1/{graphql.go,graphql_test.go}
    否则 `go mod tidy` 会把它连同 `go.sum` 条目一起剪掉，
    `go run github.com/99designs/gqlgen generate` 会报缺 `go.sum`。
 
-   **版本耦合**：gqlgen v0.17.95 在自身 `go.mod` 声明 `go 1.26`，所以启用本资产的
-   下游工具链必须 `>= 1.26.0`——本模板的 Go 下界正是由此确定。在
-   `GOTOOLCHAIN=local` 下解析到 v0.17.95 之外的更高版本会直接失败，不要靠
+   **版本耦合**：gqlgen v0.17.98 与当前 Go 1.27 基线配套，所以启用本资产的
+   下游工具链必须 `>= 1.27.0`——本模板的 Go 下界正是由此确定。在
+   `GOTOOLCHAIN=local` 下解析到 v0.17.98 之外的更高版本会直接失败，不要靠
    `GOTOOLCHAIN=auto` 隐式下载工具链绕过。`go mod tidy` 会把
    `github.com/urfave/cli/v3` 记为 `// indirect`（gqlgen `generate` 命令行的依赖），
    这是代码生成器的实现细节，不是产品 CLI 能力。
