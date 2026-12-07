@@ -3,7 +3,6 @@ package request
 
 import (
 	"errors"
-	"fmt"
 	"reflect"
 	"regexp"
 	"strings"
@@ -14,8 +13,6 @@ import (
 	"github.com/go-playground/validator/v10"
 
 	"project_id/internal/apperr"
-	"project_id/internal/pkg/contextx"
-	"project_id/internal/pkg/i18n"
 )
 
 // usernamePattern 约束用户名字符集与长度。
@@ -33,21 +30,21 @@ var (
 // Bind 解析并校验请求体，失败时直接 panic 统一错误。
 func Bind(c *gin.Context, target any) {
 	if err := c.ShouldBindJSON(target); err != nil {
-		panic(translate(c, err))
+		panic(translate(err))
 	}
 }
 
 // BindQuery 解析并校验查询参数，失败时直接 panic 统一错误。
 func BindQuery(c *gin.Context, target any) {
 	if err := c.ShouldBindQuery(target); err != nil {
-		panic(translate(c, err))
+		panic(translate(err))
 	}
 }
 
 // BindURI 解析并校验路径参数，失败时直接 panic 统一错误。
 func BindURI(c *gin.Context, target any) {
 	if err := c.ShouldBindUri(target); err != nil {
-		panic(translate(c, err))
+		panic(translate(err))
 	}
 }
 
@@ -78,45 +75,39 @@ func RegisterValidation() {
 	})
 }
 
-// translate 把绑定或校验错误翻译为统一 API 错误。
-func translate(c *gin.Context, err error) error {
+// translate 把绑定或校验错误翻译为统一 API 错误：字段校验失败返回 422 与逐字段明细，
+// 其余无法解析的请求返回 400。
+func translate(err error) error {
 	var validationErrors validator.ValidationErrors
 	if ok := errors.As(err, &validationErrors); ok {
-		return apperr.ErrBadRequest.WithMessage("%s", joinFieldMessages(contextx.Locale(c.Request.Context()), validationErrors))
+		fields := make([]apperr.FieldViolation, 0, len(validationErrors))
+		for _, fieldError := range validationErrors {
+			fields = append(fields, apperr.FieldViolation{Field: fieldPath(fieldError), Code: fieldCode(fieldError.Tag())})
+		}
+		return apperr.ErrValidationFailed.WithFields(fields...)
 	}
 	return apperr.ErrBadRequest
 }
 
-// joinFieldMessages 把字段级错误拼接为一条可读消息。
-func joinFieldMessages(locale string, errors validator.ValidationErrors) string {
-	parts := make([]string, 0, len(errors))
-	for _, fieldError := range errors {
-		parts = append(parts, fieldMessage(locale, fieldError))
+// fieldPath 去掉校验命名空间里的根结构体名，得到按 JSON 名称拼接的字段路径。
+func fieldPath(fieldError validator.FieldError) string {
+	namespace := fieldError.Namespace()
+	if _, rest, found := strings.Cut(namespace, "."); found {
+		return strings.NewReplacer("[", ".", "]", "").Replace(rest)
 	}
-	return strings.Join(parts, "; ")
+	return fieldError.Field()
 }
 
-// fieldMessage 把单个字段错误按标签映射到对应词条。
-func fieldMessage(locale string, fieldError validator.FieldError) string {
-	field := fieldError.Field()
-	switch fieldError.Tag() {
-	case "required":
-		return fmt.Sprintf("%s: %s", field, i18n.T(locale, "validate.required"))
-	case "username":
-		return fmt.Sprintf("%s: %s", field, i18n.T(locale, "validate.username"))
-	case "password":
-		return fmt.Sprintf("%s: %s", field, i18n.T(locale, "validate.password"))
-	case "email":
-		return fmt.Sprintf("%s: %s", field, i18n.T(locale, "validate.email"))
+// fieldCode 把校验标签映射为稳定的字段错误码。
+func fieldCode(tag string) string {
+	switch tag {
+	case "required", "username", "password", "email", "url", "oneof":
+		return tag
 	case "min", "max", "len":
-		return fmt.Sprintf("%s: %s", field, i18n.T(locale, "validate.length"))
+		return "length"
 	case "numeric", "number":
-		return fmt.Sprintf("%s: %s", field, i18n.T(locale, "validate.number"))
-	case "url":
-		return fmt.Sprintf("%s: %s", field, i18n.T(locale, "validate.url"))
-	case "oneof":
-		return fmt.Sprintf("%s: %s", field, i18n.T(locale, "validate.oneof"))
+		return "number"
 	default:
-		return fmt.Sprintf("%s: %s", field, i18n.T(locale, "validate.format"))
+		return "format"
 	}
 }

@@ -4,6 +4,7 @@ import (
 	"context"
 	"project_id/internal/dto"
 	"project_id/internal/model"
+	"project_id/internal/pkg/query"
 	"project_id/internal/repository"
 	"time"
 )
@@ -27,7 +28,7 @@ func (s *TeamService) Invitations(ctx context.Context, account, org model.ID, pa
 		if err != nil {
 			return err
 		}
-		result.Total = total
+		result.PageInfo = query.NewOffsetPageInfo(query.Page{Page: page, PageSize: size}, int64(total))
 		for _, row := range rows {
 			team, err := tx.Org(row.OrganizationID)
 			if err != nil {

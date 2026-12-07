@@ -20,21 +20,9 @@
                 "summary": "运行信息",
                 "responses": {
                     "200": {
-                        "description": "统一响应体",
+                        "description": "服务健康状态",
                         "schema": {
-                            "allOf": [
-                                {
-                                    "$ref": "#/definitions/project_id_internal_pkg_response.Body"
-                                },
-                                {
-                                    "type": "object",
-                                    "properties": {
-                                        "data": {
-                                            "$ref": "#/definitions/internal_api_v1.HealthCheckResponse"
-                                        }
-                                    }
-                                }
-                            ]
+                            "$ref": "#/definitions/internal_api_v1.HealthCheckResponse"
                         }
                     }
                 }
@@ -79,22 +67,6 @@
                 },
                 "version": {
                     "description": "Version 是应用版本。",
-                    "type": "string"
-                }
-            }
-        },
-        "project_id_internal_pkg_response.Body": {
-            "type": "object",
-            "properties": {
-                "data": {
-                    "description": "Data 是单对象载荷。"
-                },
-                "model": {
-                    "description": "Model 是响应体形状标识。",
-                    "type": "string"
-                },
-                "request_id": {
-                    "description": "RequestID 是当前请求的追踪标识。",
                     "type": "string"
                 }
             }

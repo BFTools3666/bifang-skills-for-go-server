@@ -55,7 +55,7 @@ func TestLoggerNeverLeaksResponseCredentials(t *testing.T) {
         })
         request := httptest.NewRequest(http.MethodPost, "/credentials", strings.NewReader(payload))
         request.Header.Set("Content-Type", "application/json")
-        for _, key := range []string{"Authorization", "Cookie", "X-AUTH-TOKEN", "X-Http-Request"} { request.Header.Set(key, secret) }
+        for _, key := range []string{"Authorization", "Cookie"} { request.Header.Set(key, secret) }
         response := httptest.NewRecorder()
         engine.ServeHTTP(response, request)
         if response.Code != http.StatusOK || response.Body.String() != payload { t.Fatal("真实响应应完整到达调用方") }
@@ -128,7 +128,7 @@ function adaptGoLogger(source) {
   const replacements = [
     [
       '"access_token", "refresh_token", "cookie", "api_key",',
-      '"access_token", "refresh_token", "cookie", "api_key", "set-cookie", "X-AUTH-TOKEN", "X-Http-Request", "old_password", "new_password", "code",'
+      '"access_token", "refresh_token", "cookie", "api_key", "set-cookie", "old_password", "new_password", "code",'
     ],
     [
       "\t\tcapture := &bodyCaptureWriter{ResponseWriter: c.Writer, body: &bytes.Buffer{}}\n\t\tc.Writer = capture",
@@ -206,14 +206,13 @@ export async function generateGoServer(root, id, options, developmentOrigins = [
   const seed = fileURLToPath(new URL("../../assets/go-service/", import.meta.url))
   const modules = fileURLToPath(new URL("../../assets/neutral-dependencies/", import.meta.url))
   /** 只复制普通模板文件，拒绝链接或特殊文件进入生成结果。 */
-  async function copyDirectory(relative) {
-    for (const entry of await readdir(path.join(seed, relative), { withFileTypes: true })) {
+  async function copyDirectory(relative, asset = seed) {
+    for (const entry of await readdir(path.join(asset, relative), { withFileTypes: true })) {
       const file = path.posix.join(relative, entry.name)
-      if (entry.isDirectory()) await copyDirectory(file)
+      if (entry.isDirectory()) await copyDirectory(file, asset)
       else if (entry.isFile()) {
         // The stage configuration owns app.version in Harness projects.
         if (file === "README.md" || file === "internal/pkg/identity/brand.go") continue
-        const asset = file === "go.mod" || file === "go.sum" ? modules : seed
         let source = (await readFile(path.join(asset, file), "utf8")).replaceAll("\r\n", "\n")
         if (file === "configs/config-dev.yaml") {
           source = source
@@ -231,27 +230,12 @@ export async function generateGoServer(root, id, options, developmentOrigins = [
           source = source
             .replace("host: 0.0.0.0", "host: 127.0.0.1")
             .replace("应用版本，与 .harness/version-state.json 保持一致。", "源码版本，发布读取合并后所选渠道配置中的 app.version。")
-            .replace("header: Accept-Language", "header: X-Lang")
-            .replace("alt_header: X-Language", "alt_header: Accept-Language")
-            .replace("    - Authorization", "    - Authorization\n    - X-Lang\n    - X-Request-Id")
         if (file === "internal/api/router.go") {
           source = source.replace("import (", 'import (\n"os"')
           source = source.replace(
             "engine := gin.New()",
             'engine := gin.New()\n// 由工作区编排器核对本次新建服务，避免连接端口上其他进程。\nengine.Use(func(c *gin.Context) {\n  if instance := os.Getenv("APP_HARNESS_INSTANCE"); instance != "" {\n    c.Header("X-Harness-Instance", instance)\n  }\n  c.Next()\n})'
           )
-        }
-        if (file === "internal/middleware/locale.go") {
-          const alternate = source.indexOf('\tif options.AltHeader != "" {')
-          const primary = source.indexOf('\tif options.Header != "" {', alternate)
-          const query = source.indexOf('\tif options.Query != "" {', primary)
-          if (alternate < 0 || primary < 0 || query < 0)
-            throw new Error("Go 语言优先级模板发生变化")
-          source =
-            source.slice(0, alternate) +
-            source.slice(primary, query) +
-            source.slice(alternate, primary) +
-            source.slice(query)
         }
         if (file === "internal/middleware/logger.go") source = adaptGoLogger(source)
         if (file === "internal/config/config.go") source = adaptGoConfiguration(source)
@@ -264,6 +248,7 @@ export async function generateGoServer(root, id, options, developmentOrigins = [
     }
   }
   await copyDirectory("")
+  await copyDirectory("", modules)
   await writeInfrastructure(root, infrastructure, options, id)
   // 配置行为测试使用明确的测试参数，不把测试地址或凭据写入运行 YAML。
   const fixtureYaml =

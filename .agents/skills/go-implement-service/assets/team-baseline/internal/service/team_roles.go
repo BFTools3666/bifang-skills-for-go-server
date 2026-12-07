@@ -5,6 +5,7 @@ import (
 	"project_id/internal/apperr"
 	"project_id/internal/dto"
 	"project_id/internal/model"
+	"project_id/internal/pkg/query"
 	"project_id/internal/repository"
 	"regexp"
 	"strings"
@@ -71,7 +72,7 @@ func (s *TeamService) Roles(ctx context.Context, account, org model.ID, page, si
 		if err != nil {
 			return err
 		}
-		result.Total = total
+		result.PageInfo = query.NewOffsetPageInfo(query.Page{Page: page, PageSize: size}, int64(total))
 		for _, row := range rows {
 			codes, err := tx.RoleCodes(row.ID)
 			if err != nil {
@@ -203,7 +204,7 @@ func (s *TeamService) AssignableRoles(ctx context.Context, account, org model.ID
 			}
 			result.Items = append(result.Items, &dto.TeamRole{ID: row.ID.String(), OrganizationID: org.String(), Code: row.Code, Name: row.Name, Version: row.Version, Permissions: codes})
 		}
-		result.Total = len(result.Items)
+		result.PageInfo = query.NewOffsetPageInfo(query.Page{Page: 1, PageSize: query.MaxPageSize}, int64(len(result.Items)))
 		return nil
 	})
 	return result, err

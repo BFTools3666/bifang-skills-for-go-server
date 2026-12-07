@@ -59,7 +59,7 @@ func (m *accountModule) teamContext(c *gin.Context) {
 	if err != nil {
 		panic(err)
 	}
-	response.OK(c, "team.context", result)
+	response.OK(c, result)
 }
 
 // teamPermissions 按资源路径读取当前成员的权限快照，领域服务逐次校验主体。
@@ -69,7 +69,7 @@ func (m *accountModule) teamPermissions(c *gin.Context) {
 	if err != nil {
 		panic(err)
 	}
-	response.OK(c, "team.permissions", gin.H{"permissions": codes})
+	response.OK(c, gin.H{"permissions": codes})
 }
 
 // teamActor 仅从已认证上下文取账号 ID。
@@ -114,7 +114,7 @@ func (m *accountModule) teamInvite(c *gin.Context) {
 	if err != nil {
 		panic(err)
 	}
-	response.OK(c, "team.invitation", row)
+	response.OK(c, row)
 }
 
 // teamInvitation 执行绑定受邀账号的接受、拒绝或授权管理成员撤销。

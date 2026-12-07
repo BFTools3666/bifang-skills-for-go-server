@@ -10,6 +10,7 @@ import (
 
 	"gorm.io/gorm"
 
+	"project_id/internal/apperr"
 	"project_id/internal/model"
 	"project_id/internal/pkg/query"
 )
@@ -181,14 +182,12 @@ func (r *Repository[T]) List(ctx context.Context, scopes ...Scope) ([]T, error) 
 	return entities, nil
 }
 
-// Page 按分页条件查询实体列表与总数。
-func (r *Repository[T]) Page(ctx context.Context, page *query.Page, scopes ...Scope) ([]T, int64, error) {
-	if page == nil {
-		page = &query.Page{}
-	}
+// Page 按页码分页查询实体列表与总数；order_by 只接受实体自身的列名。
+func (r *Repository[T]) Page(ctx context.Context, page query.Page, scopes ...Scope) ([]T, int64, error) {
 	page.Normalize()
-	if err := page.ValidateOrderBy(r.columnNames()); err != nil {
-		return nil, 0, err
+	orders, err := query.ParseOrderBy(page.OrderBy, r.columnNames())
+	if err != nil {
+		return nil, 0, apperr.ErrBadRequest
 	}
 	total, err := r.Count(ctx, scopes...)
 	if err != nil {
@@ -196,14 +195,51 @@ func (r *Repository[T]) Page(ctx context.Context, page *query.Page, scopes ...Sc
 	}
 	entities := make([]T, 0)
 	session := r.applyScopes(r.session(ctx), scopes)
-	clause := page.OrderClause("id")
-	if clause != "" {
+	if clause := query.OrderClause(orders, "id"); clause != "" {
 		session = session.Order(clause)
 	}
-	if err := session.Offset(page.Offset()).Limit(page.Size).Find(&entities).Error; err != nil {
+	if err := session.Offset(page.Offset()).Limit(page.PageSize).Find(&entities).Error; err != nil {
 		return nil, 0, err
 	}
 	return entities, total, nil
+}
+
+// cursorPosition 是游标令牌携带的位置：上一页最后一条记录的主键。
+type cursorPosition struct {
+	// After 是上一页最后一条记录的主键。
+	After model.ID `json:"after,string"`
+}
+
+// Cursor 按主键升序做键集分页，返回当前页与下一页令牌；没有下一页时令牌为空。
+//
+// 雪花主键单调递增，键集分页在深翻页时不会像 OFFSET 那样线性变慢，也不会因并发写入跳过或重复记录。
+// 需要按其他列排序的游标列表应在领域仓储中把排序列与主键一起编码进令牌。
+func (r *Repository[T]) Cursor(ctx context.Context, cursor query.Cursor, scopes ...Scope) ([]T, string, error) {
+	cursor.Normalize()
+	if cursor.OrderBy != "" && cursor.OrderBy != "id" && cursor.OrderBy != "id asc" {
+		return nil, "", apperr.ErrBadRequest
+	}
+	session := r.applyScopes(r.session(ctx), scopes)
+	if cursor.PageToken != "" {
+		var position cursorPosition
+		if err := query.DecodePageToken(cursor.PageToken, &position); err != nil {
+			return nil, "", apperr.ErrBadRequest
+		}
+		session = session.Where("id > ?", position.After)
+	}
+	entities := make([]T, 0, cursor.PageSize+1)
+	if err := session.Order("id ASC").Limit(cursor.PageSize + 1).Find(&entities).Error; err != nil {
+		return nil, "", err
+	}
+	if len(entities) <= cursor.PageSize {
+		return entities, "", nil
+	}
+	entities = entities[:cursor.PageSize]
+	token, err := query.EncodePageToken(cursorPosition{After: entities[len(entities)-1].GetID()})
+	if err != nil {
+		return nil, "", err
+	}
+	return entities, token, nil
 }
 
 // Count 统计满足条件的实体数量。

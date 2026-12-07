@@ -5,6 +5,7 @@ import (
 	"project_id/internal/apperr"
 	"project_id/internal/dto"
 	"project_id/internal/model"
+	"project_id/internal/pkg/query"
 	"project_id/internal/repository"
 	"strconv"
 )
@@ -26,7 +27,7 @@ func TeamID(value string) (model.ID, error) {
 
 // teamPage 拒绝无界查询及页偏移溢出。
 func teamPage(page, size int) error {
-	if page < 1 || page > 100000 || size < 1 || size > 100 {
+	if page < 1 || page > query.MaxPage || size < 1 || size > query.MaxPageSize {
 		return apperr.ErrBadRequest
 	}
 	return nil
@@ -175,7 +176,7 @@ func (s *TeamService) Members(ctx context.Context, account, org model.ID, page, 
 		if err != nil {
 			return err
 		}
-		result.Total = total
+		result.PageInfo = query.NewOffsetPageInfo(query.Page{Page: page, PageSize: size}, int64(total))
 		for _, row := range rows {
 			item, err := teamMember(tx, &row)
 			if err != nil {

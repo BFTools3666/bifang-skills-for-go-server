@@ -82,11 +82,12 @@ func (m *accountModule) Register(engine *gin.Engine) {
 //	@Accept			json
 //	@Produce		json
 //	@Param			body	body		dto.SendVerificationCodeRequest	true	"发送参数"
-//	@Success		200		{object}	response.Body{data=dto.SendVerificationCodeResponse}	"发送成功"
-//	@Failure		400		{object}	response.ErrorBody	"参数校验失败、目标格式不正确或场景不支持"
-//	@Failure		404		{object}	response.ErrorBody	"reset_password 场景下该目标尚未注册"
-//	@Failure		429		{object}	response.ErrorBody	"发送过于频繁或超出每日上限"
-//	@Failure		503		{object}	response.ErrorBody	"验证码功能未启用或发送通道未配置"
+//	@Success		200		{object}	dto.SendVerificationCodeResponse	"发送成功"
+//	@Failure		400		{object}	response.Problem	"目标格式不正确或场景不支持"
+//	@Failure		422		{object}	response.Problem	"字段校验失败"
+//	@Failure		404		{object}	response.Problem	"reset_password 场景下该目标尚未注册"
+//	@Failure		429		{object}	response.Problem	"发送过于频繁或超出每日上限"
+//	@Failure		503		{object}	response.Problem	"验证码功能未启用或发送通道未配置"
 //	@Router			/api/v1/auth/verification-code [post]
 func (m *accountModule) sendVerificationCode(c *gin.Context) {
 	var req dto.SendVerificationCodeRequest
@@ -96,7 +97,7 @@ func (m *accountModule) sendVerificationCode(c *gin.Context) {
 	if err != nil {
 		panic(err)
 	}
-	response.OK(c, "verification.code", result)
+	response.OK(c, result)
 }
 
 // register 账号注册
@@ -107,9 +108,10 @@ func (m *accountModule) sendVerificationCode(c *gin.Context) {
 //	@Accept			json
 //	@Produce		json
 //	@Param			body	body		dto.RegisterRequest	true	"注册参数"
-//	@Success		200		{object}	response.Body{data=dto.Account}	"注册成功"
-//	@Failure		400		{object}	response.ErrorBody			"参数校验失败或验证码不正确"
-//	@Failure		409		{object}	response.ErrorBody			"用户名、邮箱或手机号已占用"
+//	@Success		201		{object}	dto.Account	"注册成功"
+//	@Failure		400		{object}	response.Problem			"验证码不正确"
+//	@Failure		422		{object}	response.Problem			"字段校验失败"
+//	@Failure		409		{object}	response.Problem			"用户名、邮箱或手机号已占用"
 //	@Router			/api/v1/auth/register [post]
 func (m *accountModule) register(c *gin.Context) {
 	var req dto.RegisterRequest
@@ -119,7 +121,7 @@ func (m *accountModule) register(c *gin.Context) {
 	if err != nil {
 		panic(err)
 	}
-	response.OK(c, "account", dto.NewAccount(account))
+	response.Created(c, "", dto.NewAccount(account))
 }
 
 // login 账号登录
@@ -130,10 +132,10 @@ func (m *accountModule) register(c *gin.Context) {
 //	@Accept			json
 //	@Produce		json
 //	@Param			body	body		dto.LoginRequest	true	"登录参数"
-//	@Success		200		{object}	response.Body{data=dto.AuthResponse}	"登录成功"
-//	@Failure		400		{object}	response.ErrorBody					"参数校验失败"
-//	@Failure		401		{object}	response.ErrorBody					"账号或密码错误"
-//	@Failure		403		{object}	response.ErrorBody					"账号已被禁用"
+//	@Success		200		{object}	dto.AuthResponse	"登录成功"
+//	@Failure		422		{object}	response.Problem					"字段校验失败"
+//	@Failure		401		{object}	response.Problem					"账号或密码错误"
+//	@Failure		403		{object}	response.Problem					"账号已被禁用"
 //	@Router			/api/v1/auth/login [post]
 func (m *accountModule) login(c *gin.Context) {
 	var req dto.LoginRequest
@@ -146,7 +148,9 @@ func (m *accountModule) login(c *gin.Context) {
 	if err != nil {
 		panic(err)
 	}
-	response.OK(c, "auth.token", result)
+	// 令牌与账号资料不得被共享缓存或浏览器缓存保存（RFC 6749 §5.1）。
+	c.Header("Cache-Control", "no-store")
+	response.OK(c, result)
 }
 
 // refresh 刷新令牌
@@ -157,8 +161,8 @@ func (m *accountModule) login(c *gin.Context) {
 //	@Accept			json
 //	@Produce		json
 //	@Param			body	body		dto.RefreshTokenRequest	true	"刷新参数"
-//	@Success		200		{object}	response.Body{data=dto.AuthResponse}	"刷新成功"
-//	@Failure		401		{object}	response.ErrorBody					"刷新令牌无效或已失效"
+//	@Success		200		{object}	dto.AuthResponse	"刷新成功"
+//	@Failure		401		{object}	response.Problem					"刷新令牌无效或已失效"
 //	@Router			/api/v1/auth/refresh [post]
 func (m *accountModule) refresh(c *gin.Context) {
 	var req dto.RefreshTokenRequest
@@ -168,7 +172,9 @@ func (m *accountModule) refresh(c *gin.Context) {
 	if err != nil {
 		panic(err)
 	}
-	response.OK(c, "auth.token", result)
+	// 令牌与账号资料不得被共享缓存或浏览器缓存保存（RFC 6749 §5.1）。
+	c.Header("Cache-Control", "no-store")
+	response.OK(c, result)
 }
 
 // logout 退出登录
@@ -178,8 +184,8 @@ func (m *accountModule) refresh(c *gin.Context) {
 //	@Description	递增令牌版本，吊销该账号已签发的全部令牌（含其他设备）
 //	@Produce		json
 //	@Security		Authorization
-//	@Success		200	{object}	response.Body	"退出成功"
-//	@Failure		401	{object}	response.ErrorBody	"未登录或令牌失效"
+//	@Success		204		"退出成功"
+//	@Failure		401	{object}	response.Problem	"未登录或令牌失效"
 //	@Router			/api/v1/auth/logout [post]
 func (m *accountModule) logout(c *gin.Context) {
 	if err := m.auth.Logout(c.Request.Context(), model.ID(contextx.AccountID(c.Request.Context()))); err != nil {
@@ -195,8 +201,8 @@ func (m *accountModule) logout(c *gin.Context) {
 //	@Description	返回当前登录账号及其默认组织。账号由令牌解析得到，不接受目标账号 ID
 //	@Produce		json
 //	@Security		Authorization
-//	@Success		200	{object}	response.Body{data=dto.AccountDetail}	"查询成功"
-//	@Failure		401	{object}	response.ErrorBody					"未登录或令牌失效"
+//	@Success		200	{object}	dto.AccountDetail	"查询成功"
+//	@Failure		401	{object}	response.Problem					"未登录或令牌失效"
 //	@Router			/api/v1/auth/profile [get]
 func (m *accountModule) profile(c *gin.Context) {
 	// 鉴权中间件只把账号 ID 写进上下文，账号实体在这里按主键加载。
@@ -211,7 +217,9 @@ func (m *accountModule) profile(c *gin.Context) {
 	if err != nil {
 		panic(err)
 	}
-	response.OK(c, "account", dto.AccountDetail{
+	// 令牌与账号资料不得被共享缓存或浏览器缓存保存（RFC 6749 §5.1）。
+	c.Header("Cache-Control", "no-store")
+	response.OK(c, dto.AccountDetail{
 		Account: dto.NewAccount(account),
 		Org:     dto.NewOrg(org),
 	})
@@ -226,9 +234,10 @@ func (m *accountModule) profile(c *gin.Context) {
 //	@Produce		json
 //	@Security		Authorization
 //	@Param			body	body		dto.ChangePasswordRequest	true	"密码参数"
-//	@Success		200		{object}	response.Body	"修改成功"
-//	@Failure		400		{object}	response.ErrorBody	"原密码错误或新密码不符合要求"
-//	@Failure		401		{object}	response.ErrorBody	"未登录或令牌失效"
+//	@Success		204			"修改成功"
+//	@Failure		400		{object}	response.Problem	"原密码错误或新密码不符合要求"
+//	@Failure		422		{object}	response.Problem	"字段校验失败"
+//	@Failure		401		{object}	response.Problem	"未登录或令牌失效"
 //	@Router			/api/v1/auth/password [put]
 func (m *accountModule) changePassword(c *gin.Context) {
 	var req dto.ChangePasswordRequest
@@ -248,11 +257,12 @@ func (m *accountModule) changePassword(c *gin.Context) {
 //	@Accept			json
 //	@Produce		json
 //	@Param			body	body		dto.ResetPasswordRequest	true	"重置参数"
-//	@Success		200		{object}	response.Body	"重置成功"
-//	@Failure		400		{object}	response.ErrorBody	"参数校验失败、验证码不正确/已过期或新密码不符合要求"
-//	@Failure		404		{object}	response.ErrorBody	"该邮箱或手机号尚未注册"
-//	@Failure		429		{object}	response.ErrorBody	"验证码错误次数过多"
-//	@Failure		503		{object}	response.ErrorBody	"验证码功能未启用"
+//	@Success		204			"重置成功"
+//	@Failure		400		{object}	response.Problem	"验证码不正确/已过期或新密码不符合要求"
+//	@Failure		422		{object}	response.Problem	"字段校验失败"
+//	@Failure		404		{object}	response.Problem	"该邮箱或手机号尚未注册"
+//	@Failure		429		{object}	response.Problem	"验证码错误次数过多"
+//	@Failure		503		{object}	response.Problem	"验证码功能未启用"
 //	@Router			/api/v1/auth/password/reset [post]
 func (m *accountModule) resetPassword(c *gin.Context) {
 	var req dto.ResetPasswordRequest

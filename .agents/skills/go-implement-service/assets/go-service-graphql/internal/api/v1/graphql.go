@@ -90,6 +90,8 @@ func newGraphQLModule(deps Dependencies) *graphqlModule {
 	server.SetQueryCache(lru.New[*ast.QueryDocument](1000))
 	server.SetErrorPresenter(graphql.ErrorPresenter)
 	server.SetRecoverFunc(graphql.Recover)
+	// 复杂度上限拦截深层嵌套与超大选择集；列表字段的 N+1 由 dataloader 在 resolver 层批量解决。
+	server.Use(extension.FixedComplexityLimit(256))
 	if deps.Config.GraphQL.Introspection {
 		server.Use(extension.Introspection{})
 	}

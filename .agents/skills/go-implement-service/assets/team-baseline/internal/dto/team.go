@@ -1,5 +1,7 @@
 package dto
 
+import "project_id/internal/pkg/query"
+
 // TeamMember 是不包含账号秘密的成员投影。
 type TeamMember struct {
 	ID             string   `json:"id"`
@@ -43,14 +45,14 @@ type TeamInvitation struct {
 
 // TeamMemberPage 是有界成员集合。
 type TeamMemberPage struct {
-	Items []*TeamMember `json:"items"`
-	Total int           `json:"total"`
+	Items    []*TeamMember        `json:"items"`
+	PageInfo query.OffsetPageInfo `json:"pageInfo"`
 }
 
 // TeamInvitationPage 是有界邀请集合。
 type TeamInvitationPage struct {
-	Items []*TeamInvitation `json:"items"`
-	Total int               `json:"total"`
+	Items    []*TeamInvitation    `json:"items"`
+	PageInfo query.OffsetPageInfo `json:"pageInfo"`
 }
 
 // TeamRole 只暴露所属团队的 RBAC 定义，不携带其他团队成员或平台角色。
@@ -67,6 +69,6 @@ type TeamRole struct {
 
 // TeamRolePage 是团队角色的有界分页。
 type TeamRolePage struct {
-	Items []*TeamRole `json:"items"`
-	Total int         `json:"total"`
+	Items    []*TeamRole          `json:"items"`
+	PageInfo query.OffsetPageInfo `json:"pageInfo"`
 }

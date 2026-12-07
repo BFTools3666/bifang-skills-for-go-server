@@ -1,4 +1,5 @@
 # 团队身份和权限查询复用同一领域服务；ID 全部为十进制字符串。
+# 列表使用 pagination.graphqls 的 OffsetPageInfo：page 从 1 开始，pageSize 缺省 20、上限 100。
 scalar TeamTimestamp
 type TeamMember {
  id: ID!
@@ -23,14 +24,14 @@ type TeamInvitation {
  version: Int!
  expiresAt: TeamTimestamp!
 }
-type TeamMemberPage { items: [TeamMember!]!, total: Int! }
-type TeamInvitationPage { items: [TeamInvitation!]!, total: Int! }
+type TeamMemberPage { items: [TeamMember!]!, pageInfo: OffsetPageInfo! }
+type TeamInvitationPage { items: [TeamInvitation!]!, pageInfo: OffsetPageInfo! }
 type TeamRole { canManage: Boolean!, id: ID!, organizationId: ID!, code: String!, name: String!, protected: Boolean!, version: Int!, permissions: [String!]! }
-type TeamRolePage { items: [TeamRole!]!, total: Int! }
+type TeamRolePage { items: [TeamRole!]!, pageInfo: OffsetPageInfo! }
 type Query {
- teamMembers(organizationId: ID!, page: Int!, pageSize: Int!): TeamMemberPage!
- teamInvitations(organizationId: ID, page: Int!, pageSize: Int!): TeamInvitationPage!
+ teamMembers(organizationId: ID!, page: Int! = 1, pageSize: Int! = 20): TeamMemberPage!
+ teamInvitations(organizationId: ID, page: Int! = 1, pageSize: Int! = 20): TeamInvitationPage!
  teamPermissionCatalog(organizationId: ID!): [String!]!
  teamAssignableRoles(organizationId: ID!): TeamRolePage!
- teamRoles(organizationId: ID!, page: Int!, pageSize: Int!): TeamRolePage!
+ teamRoles(organizationId: ID!, page: Int! = 1, pageSize: Int! = 20): TeamRolePage!
 }

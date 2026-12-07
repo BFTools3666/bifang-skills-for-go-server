@@ -15,17 +15,6 @@ definitions:
         description: Version 是应用版本。
         type: string
     type: object
-  project_id_internal_pkg_response.Body:
-    properties:
-      data:
-        description: Data 是单对象载荷。
-      model:
-        description: Model 是响应体形状标识。
-        type: string
-      request_id:
-        description: RequestID 是当前请求的追踪标识。
-        type: string
-    type: object
 info:
   contact: {}
   description: 中性 Go 服务脚手架，仅提供健康检查与统一响应体契约。
@@ -39,14 +28,9 @@ paths:
       - application/json
       responses:
         "200":
-          description: 统一响应体
+          description: 服务健康状态
           schema:
-            allOf:
-            - $ref: '#/definitions/project_id_internal_pkg_response.Body'
-            - properties:
-                data:
-                  $ref: '#/definitions/internal_api_v1.HealthCheckResponse'
-              type: object
+            $ref: '#/definitions/internal_api_v1.HealthCheckResponse'
       summary: 运行信息
       tags:
       - system

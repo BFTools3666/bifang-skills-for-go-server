@@ -2,71 +2,91 @@ package query
 
 import "testing"
 
-// TestNormalizeAppliesBounds 验证越界分页参数被收敛到合法范围。
-func TestNormalizeAppliesBounds(t *testing.T) {
-	page := &Page{Current: 0, Size: 0}
+// TestPageNormalizeAppliesBounds 验证页码与条数的默认值和上界。
+func TestPageNormalizeAppliesBounds(t *testing.T) {
+	page := Page{Page: 0, PageSize: 0}
 	page.Normalize()
-	if page.Current != DefaultCurrent {
-		t.Fatalf("期望默认页码 %d，实际 %d", DefaultCurrent, page.Current)
+	if page.Page != DefaultPage || page.PageSize != DefaultPageSize {
+		t.Fatalf("缺省值不正确：%+v", page)
 	}
-	if page.Size != DefaultSize {
-		t.Fatalf("期望默认每页条数 %d，实际 %d", DefaultSize, page.Size)
+	page = Page{Page: MaxPage + 1, PageSize: MaxPageSize + 1}
+	page.Normalize()
+	if page.Page != MaxPage || page.PageSize != MaxPageSize {
+		t.Fatalf("上界不正确：%+v", page)
 	}
-
-	oversized := &Page{Current: MaxCurrent + 1, Size: MaxSize + 1}
-	oversized.Normalize()
-	if oversized.Current != MaxCurrent {
-		t.Fatalf("期望页码上界 %d，实际 %d", MaxCurrent, oversized.Current)
-	}
-	if oversized.Size != MaxSize {
-		t.Fatalf("期望每页条数上界 %d，实际 %d", MaxSize, oversized.Size)
+	if offset := (Page{Page: 3, PageSize: 20}).Offset(); offset != 40 {
+		t.Fatalf("偏移量应为 40，实际 %d", offset)
 	}
 }
 
-// TestOffsetComputesPageStart 验证偏移量按页码与每页条数计算。
-func TestOffsetComputesPageStart(t *testing.T) {
-	page := &Page{Current: 3, Size: 20}
-	if got := page.Offset(); got != 40 {
-		t.Fatalf("期望偏移量 40，实际 %d", got)
+// TestCursorNormalizeAppliesBounds 验证游标请求的条数收敛。
+func TestCursorNormalizeAppliesBounds(t *testing.T) {
+	cursor := Cursor{PageSize: 500, PageToken: " token "}
+	cursor.Normalize()
+	if cursor.PageSize != MaxPageSize || cursor.PageToken != "token" {
+		t.Fatalf("游标请求收敛不正确：%+v", cursor)
 	}
 }
 
-// TestValidateOrderByRejectsUnsafeColumn 验证排序列名必须通过安全校验。
-func TestValidateOrderByRejectsUnsafeColumn(t *testing.T) {
-	allowed := []string{"id", "created_time"}
-
-	safe := &Page{OrderBy: "created_time"}
-	if err := safe.ValidateOrderBy(allowed); err != nil {
-		t.Fatalf("合法排序列名不应报错：%v", err)
+// TestParseOrderByFollowsAIP132 验证多字段排序、方向与白名单。
+func TestParseOrderByFollowsAIP132(t *testing.T) {
+	orders, err := ParseOrderBy("created_at desc, name", []string{"created_at", "name"})
+	if err != nil {
+		t.Fatalf("合法排序被拒绝：%v", err)
 	}
-
-	injected := &Page{OrderBy: "id; DROP TABLE users"}
-	if err := injected.ValidateOrderBy(allowed); err == nil {
-		t.Fatal("含注入片段的排序列名必须被拒绝")
+	if clause := OrderClause(orders, "id"); clause != "created_at DESC, name ASC" {
+		t.Fatalf("排序子句不正确：%s", clause)
 	}
-
-	unknown := &Page{OrderBy: "not_a_column"}
-	if err := unknown.ValidateOrderBy(allowed); err == nil {
-		t.Fatal("不在允许集合内的排序列名必须被拒绝")
+	for _, expression := range []string{"name; drop table", "secret", "name sideways", "name asc desc"} {
+		if _, err := ParseOrderBy(expression, []string{"name"}); err == nil {
+			t.Fatalf("非法排序未被拒绝：%s", expression)
+		}
 	}
-}
-
-// TestOrderClauseFallsBackToDefault 验证未指定排序列时使用默认列。
-func TestOrderClauseFallsBackToDefault(t *testing.T) {
-	page := &Page{}
-	if got := page.OrderClause("id"); got != "id ASC" {
-		t.Fatalf("期望默认排序列 id ASC，实际 %s", got)
+	if clause := OrderClause(nil, "id"); clause != "id ASC" {
+		t.Fatalf("默认排序不正确：%s", clause)
 	}
-	descending := &Page{OrderBy: "created_time", Desc: true}
-	if got := descending.OrderClause("id"); got != "created_time DESC" {
-		t.Fatalf("期望降序子句 created_time DESC，实际 %s", got)
+	if clause := OrderClause(nil, "id; drop"); clause != "" {
+		t.Fatalf("不安全的默认列应被忽略：%s", clause)
 	}
 }
 
-// TestOrderClauseRejectsUnsafeDefault 验证不安全的默认列不会进入排序子句。
-func TestOrderClauseRejectsUnsafeDefault(t *testing.T) {
-	page := &Page{}
-	if got := page.OrderClause("id; DROP TABLE users"); got != "" {
-		t.Fatalf("不安全的默认排序列必须返回空子句，实际 %s", got)
+// TestPageTokenRoundTrip 验证游标令牌可往返且拒绝篡改。
+func TestPageTokenRoundTrip(t *testing.T) {
+	type position struct {
+		ID string `json:"id"`
+	}
+	token, err := EncodePageToken(position{ID: "42"})
+	if err != nil {
+		t.Fatalf("编码失败：%v", err)
+	}
+	var decoded position
+	if err := DecodePageToken(token, &decoded); err != nil || decoded.ID != "42" {
+		t.Fatalf("解码结果不正确：%+v %v", decoded, err)
+	}
+	if err := DecodePageToken("!!", &decoded); err == nil {
+		t.Fatal("非法令牌未被拒绝")
+	}
+}
+
+// TestOffsetPageInfoComputesNeighbours 验证页码分页元信息的总页数与相邻页标记。
+func TestOffsetPageInfoComputesNeighbours(t *testing.T) {
+	info := NewOffsetPageInfo(Page{Page: 2, PageSize: 2}, 5)
+	if info.TotalPages != 3 || !info.HasNextPage || !info.HasPreviousPage || info.TotalCount != 5 {
+		t.Fatalf("分页元信息不正确：%+v", info)
+	}
+	if empty := NewOffsetPageInfo(Page{}, 0); empty.TotalPages != 0 || empty.HasNextPage || empty.HasPreviousPage {
+		t.Fatalf("空集合元信息不正确：%+v", empty)
+	}
+}
+
+// TestCursorFromRelayAppliesBounds 验证 Relay 参数转换与条数上界。
+func TestCursorFromRelayAppliesBounds(t *testing.T) {
+	first, after := 500, "token"
+	cursor := CursorFromRelay(&first, &after)
+	if cursor.PageSize != MaxPageSize || cursor.PageToken != "token" {
+		t.Fatalf("Relay 参数转换不正确：%+v", cursor)
+	}
+	if fallback := CursorFromRelay(nil, nil); fallback.PageSize != DefaultPageSize || fallback.PageToken != "" {
+		t.Fatalf("缺省 Relay 参数不正确：%+v", fallback)
 	}
 }

@@ -1,0 +1,30 @@
+# 通用分页类型，所有列表查询二选一使用。
+#
+# 页码分页（适合可跳页的管理列表）：
+#   query { teamMembers(organizationId: "1", page: 2, pageSize: 20) { items { id } pageInfo { page totalCount hasNextPage } } }
+#   返回形状：XxxPage { items: [Xxx!]!, pageInfo: OffsetPageInfo! }
+#
+# 游标分页（适合无限滚动、深翻页或数据持续写入的列表），遵循 Relay Cursor Connections 规范：
+#   query { xxx(first: 20, after: "<endCursor>") { edges { cursor node { id } } pageInfo { hasNextPage endCursor } totalCount } }
+#   返回形状：XxxConnection { edges: [XxxEdge!]!, pageInfo: PageInfo!, totalCount: Int }
+#
+# page 从 1 开始；pageSize / first 缺省 20、上限 100（Go 侧 internal/pkg/query 统一收敛）。
+# 游标是服务端生成的不透明字符串，客户端只能原样回传，不得解析或拼接。
+
+# 页码分页元信息（Go 侧映射 internal/pkg/query.OffsetPageInfo）。
+type OffsetPageInfo {
+  page: Int!
+  pageSize: Int!
+  totalCount: Int!
+  totalPages: Int!
+  hasNextPage: Boolean!
+  hasPreviousPage: Boolean!
+}
+
+# Relay 游标分页元信息（Go 侧映射 internal/pkg/query.PageInfo）。
+type PageInfo {
+  hasNextPage: Boolean!
+  hasPreviousPage: Boolean!
+  startCursor: String
+  endCursor: String
+}

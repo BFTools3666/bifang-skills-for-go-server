@@ -462,8 +462,8 @@ func setDefaults(instance *viper.Viper) {
 	instance.SetDefault("i18n.enabled", true)
 	instance.SetDefault("i18n.fallback", "zh-CN")
 	instance.SetDefault("i18n.support", []string{"zh-CN", "en-US"})
-	instance.SetDefault("i18n.header", "Accept-Language")
-	instance.SetDefault("i18n.alt_header", "X-Language")
+	instance.SetDefault("i18n.header", "X-Lang")
+	instance.SetDefault("i18n.alt_header", "Accept-Language")
 	instance.SetDefault("i18n.query", "lang")
 
 	// GraphQL 默认关闭：基线不含该模块，启用条件资产后由 configs/config.yaml 打开。
@@ -506,8 +506,8 @@ func setDefaults(instance *viper.Viper) {
 	instance.SetDefault("cors.enabled", false)
 	instance.SetDefault("cors.allow_origins", []string{})
 	instance.SetDefault("cors.allow_methods", []string{"GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"})
-	instance.SetDefault("cors.allow_headers", []string{"Origin", "Content-Type", "Accept", "Authorization"})
-	instance.SetDefault("cors.expose_headers", []string{"X-Request-Id"})
+	instance.SetDefault("cors.allow_headers", []string{"Origin", "Content-Type", "Accept", "Authorization", "Accept-Language", "X-Lang", "X-Request-Id"})
+	instance.SetDefault("cors.expose_headers", []string{"X-Request-Id", "Link", "Location", "Retry-After", "WWW-Authenticate"})
 	instance.SetDefault("cors.allow_credentials", false)
 	instance.SetDefault("cors.max_age", 600)
 	instance.SetDefault("cors.use_wildcard", false)

@@ -55,15 +55,22 @@ curl http://127.0.0.1:8080/api/v1/system/health-check
 
 接口固定为 HTTP API，交付平台固定为 Linux；两者持久记录在 `.harness/go-service-profile.json`。
 
-统一响应体固定为五种形状：
+响应遵循 HTTP 语义（RFC 9110），由 `internal/pkg/response` 统一写出：
 
-| 场景 | 形状 |
+| 场景 | 状态码与形状 |
 |---|---|
-| 单对象 | `{"model":"system","data":{...},"request_id":"..."}` |
-| 数据集 | `{"model":"data.set","datas":[...],"total":N}` |
-| 分页 | `{"model":"grid.result","page":{...},"result":{...}}` |
-| 空结果 | `{"model":"empty"}` |
-| 失败 | `{"model":"errors","errors":{"model":"data.set","datas":[{"model":"error","code":"...","message":"..."}],"total":1}}` |
+| 读取 / 更新 | `200`，直接返回资源 JSON，不套信封 |
+| 创建 | `201`，返回新资源，有独立地址时带 `Location` |
+| 无返回内容 | `204`，无响应体 |
+| 页码分页 | `200`，`?page=1&page_size=20` → `{"items":[...],"page":1,"page_size":20,"total_size":N,"total_pages":M}` |
+| 游标分页 | `200`，`?page_size=20&page_token=...` → `{"items":[...],"page_size":20,"next_page_token":"..."}`（最后一页省略令牌） |
+| 失败 | RFC 9457 `application/problem+json`：`{"type":"about:blank","title":"Not Found","status":404,"detail":"<本地化说明>","instance":"/api/v1/...","code":"not_found","request_id":"..."}` |
+
+- `items` 永不为 `null`；`page_size` 缺省 20、上限 100；排序用 AIP-132 `order_by=created_at desc,name`，只接受白名单列。
+- 列表响应带 RFC 8288 `Link` 头：页码分页给 `first`/`prev`/`next`/`last`，游标分页给 `next`。
+- 错误码是小写 snake_case（如 `auth_token_expired`、`validation_failed`）；字段校验失败返回 `422`，`errors` 数组逐项给出 `pointer`（JSON Pointer）、`code` 与本地化 `detail`。`WithExtra` 的附加信息作为扩展成员平铺输出。
+- 响应头：所有响应带 `X-Request-Id`（合法客户端值原样回显）与 `X-Content-Type-Options: nosniff`；启用多语言时带 `Content-Language` 与 `Vary`；`401` 带 `WWW-Authenticate: Bearer`（令牌无效时加 `error="invalid_token"`）；`429` 带 `Retry-After`；`405` 带 `Allow`；令牌与账号资料响应带 `Cache-Control: no-store`。
+- 语言按 `X-Lang` → `Accept-Language` → 查询参数协商。
 
 中间件顺序是固定契约，不得调整：
 

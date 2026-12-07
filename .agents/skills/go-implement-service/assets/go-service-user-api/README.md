@@ -136,7 +136,7 @@ POST /api/v1/auth/password/reset      →  校验 → 事务内消费 → 改密
 
 场景差异集中在注册表里声明，**不要**散落到 `dto` 的 binding tag 或 `Send`/`Verify`
 的分支里：合法场景只有注册表一个定义处，未知场景返回可读的
-`verification.scene.unsupported`，而不是在参数绑定阶段被拒成 400。
+`verification_scene_unsupported`，而不是在参数绑定阶段被拒成 400。
 新增场景 = 注册表加一行 + `model` 加一个常量 + 实现对应业务流程。
 
 **校验与消费分离**：`Verify` 只校验并返回记录主键，`Consume` 由调用方在业务事务里
@@ -160,7 +160,7 @@ POST /api/v1/auth/password/reset      →  校验 → 事务内消费 → 改密
 接入真实通道时实现 `Sender` 并在 `notify.New` 里注册，service 与 api 层不用改。
 
 **已知取舍**：`reset_password` 场景在发送阶段会暴露「该邮箱/手机号是否已注册」
-（返回 404 `verification.target.not.registered`）。不暴露的话，用户拿到的是一个
+（返回 404 `verification_target_not_registered`）。不暴露的话，用户拿到的是一个
 永远用不上的码、且没有任何反馈。要消除这个枚举面，需改成「无论是否存在都返回
 成功」，代价是用户对未注册的目标完全得不到提示 —— 取舍由产品决定。
 

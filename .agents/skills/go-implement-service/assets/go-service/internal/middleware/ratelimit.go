@@ -1,7 +1,7 @@
 package middleware
 
 import (
-	"strconv"
+	"math"
 	"sync"
 	"time"
 
@@ -57,10 +57,10 @@ func RateLimit(cfg config.RateLimit) gin.HandlerFunc {
 	return func(c *gin.Context) {
 		item := store.get(c.ClientIP())
 		allowed, remaining := item.allow(store.rps, store.burst)
-		c.Writer.Header().Set("X-RateLimit-Limit", strconv.Itoa(store.burst))
-		c.Writer.Header().Set("X-RateLimit-Remaining", strconv.Itoa(remaining))
 		if !allowed {
-			panic(apperr.ErrTooManyRequests)
+			// RFC 9110 Retry-After：按令牌缺口与补充速率换算的等待秒数。
+			wait := int(math.Ceil((1 - float64(remaining)) / store.rps))
+			panic(apperr.ErrTooManyRequests.WithExtra("retry_after", max(wait, 1)))
 		}
 		c.Next()
 	}

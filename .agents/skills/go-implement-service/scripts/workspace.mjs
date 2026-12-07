@@ -11,8 +11,6 @@ import { writeNew } from './scaffold/files.mjs';
 const targets = /^(?:darwin|linux|windows)\/(?:amd64|arm64)$/u;
 const markers = ['go.mod', 'cmd/server/main.go', 'configs/config.yaml', 'internal/api/router.go'];
 const releaseScript = 'scripts/harness-release.mjs';
-const legacyPackage = 'cmd/harness-package/main.go';
-const legacyExporter = 'cmd/release-config/main.go';
 const packageVerifier = fileURLToPath(new URL('./verify-package.go', import.meta.url));
 
 function memberFile(root, relative, strict = true) {
@@ -39,10 +37,8 @@ export function locate(root) {
   return member;
 }
 
-function releaseRunner(cwd, argument, stage) {
+function releaseRunner(cwd, argument) {
   if (memberFile(cwd, releaseScript, false)) return { command: 'node', args: [releaseScript, argument] };
-  if (stage === 'test') throw new Error('test 发布需要支持 config-test.yaml 的 ' + releaseScript + ' 和 Go 配置导出入口');
-  if (memberFile(cwd, legacyPackage)) return { command: 'go', args: ['run', './cmd/harness-package', argument] };
   throw new Error('Go 成员缺少发布入口：' + releaseScript);
 }
 
@@ -81,14 +77,13 @@ export function check({ root }) {
   return { member: cwd, host: 'go',
     workspace: { technologies: ['Go', 'Gin'], development: [{ id: 'server', cwd, command: 'go', args: ['run', './cmd/server'] }] },
     unit: { cwd, command: 'go', args: ['test', '-json', './...'], reporter: 'go-json' },
-    ...(memberFile(member, releaseScript, false) || memberFile(member, legacyPackage, false)
-      ? {} : { ready: { version: false, package: false } }),
+    ...(memberFile(member, releaseScript, false) ? {} : { ready: { version: false, package: false } }),
   };
 }
 
 export function version({ root, stage = 'release' }) {
   const cwd = locate(root);
-  const { command, args } = releaseRunner(cwd, '--version', stage);
+  const { command, args } = releaseRunner(cwd, '--version');
   const result = spawnSync(command === 'node' ? process.execPath : command, args, {
     cwd, encoding: 'utf8', timeout: 120_000, env: { ...process.env, BIFANG_STAGE: stage },
   });
@@ -101,7 +96,7 @@ export function version({ root, stage = 'release' }) {
 export function ship({ root, target, stage = 'release' }) {
   if (!targets.test(target)) throw new Error('Go 交付目标应为 darwin|linux|windows 与 amd64|arm64 的组合');
   const cwd = locate(root);
-  const runner = releaseRunner(cwd, target, stage);
+  const runner = releaseRunner(cwd, target);
   const beta = stage === 'beta' && (runner.command === 'node' ||
     lstatSync(path.join(cwd, 'configs/config-beta.yaml'), { throwIfNoEntry: false })?.isFile());
   const artifact = 'server-' + (stage === 'test' || beta ? stage + '-' : '') + target.replace('/', '-') + '.zip';
@@ -158,30 +153,20 @@ export function verifyArtifacts({ root, route, identity, artifacts }) {
   const scratch = mkdtempSync(path.join(os.tmpdir(), 'bifang-go-package-check-'));
   try {
     const file = path.join(scratch, 'config.yaml');
-    let expectedConfig = '';
-    if (route.command === 'node') {
-      inspectionCommand(process.execPath, [releaseScript, '--output', file], { cwd, env }, 'Go 阶段配置导出失败');
-      expectedConfig = file;
-    } else if (memberFile(cwd, legacyExporter, false)) {
-      inspectionCommand('go', ['run', './cmd/release-config', '--output', file], { cwd, env }, 'Go 阶段配置导出失败');
-      expectedConfig = file;
-    } else if (identity.source === 'commit') {
-      throw new Error('按提交打包需要可导出阶段配置的 Go 入口：' + releaseScript + ' 或 ' + legacyExporter);
-    }
+    inspectionCommand(process.execPath, [releaseScript, '--output', file], { cwd, env }, 'Go 阶段配置导出失败');
+    const expectedConfig = file;
     const startup = startupEvidence(cwd, binary, stage);
-    if (expectedConfig) {
-      const exported = readFileSync(expectedConfig, 'utf8');
-      const app = /^app:[ \t]*(?:#[^\r\n]*)?\r?\n((?:[ \t]+[^\r\n]*(?:\r?\n|$))*)/mu.exec(exported)?.[1] ?? '';
-      const environment = /^[ \t]+env:[ \t]*(["']?)(dev|test|beta|release|prod)\1[ \t]*(?:#[^\r\n]*)?$/mu.exec(app)?.[2];
-      if (environment !== stage && (!environment || environment !== startup.runtimeEnvironment)) {
-        throw new Error('Go 合并配置中的 app.env 与所选阶段不一致：' + stage);
-      }
+    const exported = readFileSync(expectedConfig, 'utf8');
+    const app = /^app:[ \t]*(?:#[^\r\n]*)?\r?\n((?:[ \t]+[^\r\n]*(?:\r?\n|$))*)/mu.exec(exported)?.[1] ?? '';
+    const environment = /^[ \t]+env:[ \t]*(["']?)(dev|test|beta|release|prod)\1[ \t]*(?:#[^\r\n]*)?$/mu.exec(app)?.[2];
+    if (environment !== stage && (!environment || environment !== startup.runtimeEnvironment)) {
+      throw new Error('Go 合并配置中的 app.env 与所选阶段不一致：' + stage);
     }
     const configSha256 = inspectionCommand('go', ['run', packageVerifier, artifacts[0], expectedConfig, target, binary],
       { cwd: scratch, env: { ...env, GOWORK: 'off', GO111MODULE: 'off' } }, 'Go ZIP 验收失败');
     return {
       archive: { status: 'passed', binary, target, config: 'config.yaml', configSha256,
-        stageConfig: expectedConfig ? 'matched' : 'unverified' },
+        stageConfig: 'matched' },
       startup,
     };
   } finally {

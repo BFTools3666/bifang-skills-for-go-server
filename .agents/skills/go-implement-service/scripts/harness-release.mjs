@@ -2,7 +2,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { spawnSync } from 'node:child_process';
 import { parseArgs } from 'node:util';
-import { deflateRawSync } from 'node:zlib';
+import { crc32, deflateRawSync } from 'node:zlib';
 
 const targetPattern = /^(darwin|linux|windows)\/(amd64|arm64)$/u;
 const usage = '用法：node scripts/harness-release.mjs <GOOS/GOARCH | --version | --output <新文件> [--local-base-url-output <新文件>]>';
@@ -19,17 +19,6 @@ function releaseConfig(args, stage) {
   delete env.GOOS;
   delete env.GOARCH;
   runGo(['run', nativeConfig, ...args], env);
-}
-
-const crcTable = Uint32Array.from({ length: 256 }, (_, value) => {
-  for (let bit = 0; bit < 8; bit++) value = (value >>> 1) ^ ((value & 1) ? 0xedb88320 : 0);
-  return value;
-});
-
-function crc32(content) {
-  let result = 0xffffffff;
-  for (const byte of content) result = (result >>> 8) ^ crcTable[(result ^ byte) & 0xff];
-  return (result ^ 0xffffffff) >>> 0;
 }
 
 function archive(output, sources) {

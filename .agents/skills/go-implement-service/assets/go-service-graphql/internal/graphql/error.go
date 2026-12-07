@@ -19,7 +19,7 @@ import (
 //   - REST 把错误码写进 HTTP 状态码，GraphQL 的业务错误一律返回 HTTP 200，
 //     错误信息放在响应体的 errors[] 里 —— 所以**不能**再靠状态码判断成败。
 //   - 业务错误码通过 errors[].extensions.code 下发，与 REST 的错误码同一套取值
-//     （如 auth.token.expired），客户端两侧可以用同一份错误码表。
+//     （如 auth_token_expired），客户端两侧可以用同一份错误码表。
 //
 // 三类错误分别处理：
 //  1. apperr.APIError —— 业务错误，本地化文案 + 错误码扩展
@@ -34,7 +34,7 @@ func ErrorPresenter(ctx context.Context, err error) *gqlerror.Error {
 	var apiErr *apperr.APIError
 	if errors.As(err, &apiErr) {
 		presented.Message = localizeMessage(ctx, apiErr)
-		setErrorCode(presented, apiErr.Code)
+		setExtensions(ctx, presented, apiErr)
 		return presented
 	}
 
@@ -44,7 +44,7 @@ func ErrorPresenter(ctx context.Context, err error) *gqlerror.Error {
 
 	gqlctx.Logger(ctx).WithError(err).Error("GraphQL 请求处理失败")
 	presented.Message = localizeMessage(ctx, apperr.ErrInternal)
-	setErrorCode(presented, apperr.ErrInternal.Code)
+	setExtensions(ctx, presented, apperr.ErrInternal)
 	return presented
 }
 
@@ -74,7 +74,7 @@ func Recover(ctx context.Context, recovered any) error {
 
 // localizeMessage 按当前请求语言渲染错误文案。
 //
-// 与 REST 的 buildErrorBody 保持同一套规则：显式 WithMessage 过的错误
+// 与 REST 的 response.Render 保持同一套规则：显式 WithMessage 过的错误
 // 直接用它自己的文案，其余按错误码查 i18n 词条。
 func localizeMessage(ctx context.Context, apiErr *apperr.APIError) string {
 	if apiErr.Message != "" && apiErr.TranslateDisabled() {
@@ -83,12 +83,30 @@ func localizeMessage(ctx context.Context, apiErr *apperr.APIError) string {
 	return i18n.T(gqlctx.Locale(ctx), apiErr.Code)
 }
 
-// setErrorCode 写入 errors[].extensions.code
-func setErrorCode(err *gqlerror.Error, code string) {
+// setExtensions 写入 errors[].extensions：与 REST Problem Details 相同的 code、request_id、
+// 结构化附加信息，以及字段级校验明细 errors（field + code + 本地化 message）。
+func setExtensions(ctx context.Context, err *gqlerror.Error, apiErr *apperr.APIError) {
 	if err.Extensions == nil {
-		err.Extensions = make(map[string]any, 1)
+		err.Extensions = make(map[string]any, len(apiErr.Extra)+3)
 	}
-	err.Extensions["code"] = code
+	for key, value := range apiErr.Extra {
+		err.Extensions[key] = value
+	}
+	err.Extensions["code"] = apiErr.Code
+	if requestID := gqlctx.RequestID(ctx); requestID != "" {
+		err.Extensions["request_id"] = requestID
+	}
+	if len(apiErr.Fields) > 0 {
+		fields := make([]map[string]string, 0, len(apiErr.Fields))
+		for _, field := range apiErr.Fields {
+			fields = append(fields, map[string]string{
+				"field":   field.Field,
+				"code":    field.Code,
+				"message": i18n.T(gqlctx.Locale(ctx), "validate_"+field.Code),
+			})
+		}
+		err.Extensions["errors"] = fields
+	}
 }
 
 // isProtocolError 判断是否为 GraphQL 协议层错误（语法错误 / 校验失败）。

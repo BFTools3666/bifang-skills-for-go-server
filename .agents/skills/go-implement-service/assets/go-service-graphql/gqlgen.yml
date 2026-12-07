@@ -1,6 +1,6 @@
 # gqlgen 代码生成配置。
 #
-# 生成命令：go run github.com/99designs/gqlgen generate
+# 生成命令：go tool gqlgen generate
 #
 # 修改 internal/graphql/schema.graphqls 后**必须**重新生成 —— gqlgen 生成的是
 # 强类型代码，schema 与生成结果不一致会直接在编译期报错（这正是选它的主要理由）。
@@ -8,6 +8,7 @@
 # 本仓库没有 Makefile：生成入口就是上面那条 go run，不依赖任何构建脚本。
 schema:
   - internal/graphql/schema.graphqls
+  - internal/graphql/pagination.graphqls
 
 exec:
   filename: internal/graphql/generated.go
@@ -34,3 +35,9 @@ models:
   Timestamp:
     model:
       - project_id/internal/graphql/scalar.Timestamp
+  OffsetPageInfo:
+    model:
+      - project_id/internal/pkg/query.OffsetPageInfo
+  PageInfo:
+    model:
+      - project_id/internal/pkg/query.PageInfo

@@ -39,8 +39,7 @@ GraphQL 时**不包含**本目录的任何文件，也不包含任何指向它�
 
 ```text
 gqlgen.yml
-tools.go
-internal/graphql/{schema.graphqls,generated.go,resolver.go,schema.resolvers.go}
+internal/graphql/{schema.graphqls,pagination.graphqls,generated.go,resolver.go,schema.resolvers.go}
 internal/graphql/{auth.go,convert.go,error.go}
 internal/graphql/gqlctx/context.go
 internal/graphql/model/models_gen.go
@@ -78,9 +77,8 @@ internal/api/v1/{graphql.go,graphql_test.go}
    github.com/vektah/gqlparser/v2
    ```
 
-   `tools.go` 用 `//go:build tools` 空导入把 gqlgen 锚在 `go.mod` 里，
-   否则 `go mod tidy` 会把它连同 `go.sum` 条目一起剪掉，
-   `go run github.com/99designs/gqlgen generate` 会报缺 `go.sum`。
+   生成器用 `go get -tool github.com/99designs/gqlgen@v0.17.98` 记为 `go.mod` 的
+   `tool` 指令，`go mod tidy` 会保留它及其 `go.sum` 条目。
 
    **版本耦合**：gqlgen v0.17.98 与当前 Go 1.27 基线配套，所以启用本资产的
    下游工具链必须 `>= 1.27.0`——本模板的 Go 下界正是由此确定。在
@@ -125,7 +123,7 @@ internal/api/v1/{graphql.go,graphql_test.go}
 改完 `internal/graphql/schema.graphqls` 必须重新生成，否则编译期报类型不匹配：
 
 ```bash
-go run github.com/99designs/gqlgen generate
+go tool gqlgen generate
 ```
 
 本仓库没有 Makefile，生成入口就是这一条命令。**不要手工编辑** `generated.go` 与
@@ -173,8 +171,9 @@ go run github.com/99designs/gqlgen generate
   `ErrAuthHeaderMissing`），附加详情用 `WithExtra("header", constant.HeaderAuthorization)`。
 - **`apperr.APIError` 是指针类型**：`errors.As` 的断言目标必须写 `*apperr.APIError`。
 - **文案本地化走 `i18n.T`**：基线没有 `APIError.Localize` 方法，错误文案由
-  `i18n.T(locale, code)` 查词条渲染，规则与 `response.buildErrorBody` 一致
-  （`WithMessage` 过的错误直接用自身文案）。
+  `i18n.T(locale, code)` 查词条渲染，规则与 REST 的 `response.Render` 一致
+  （`WithMessage` 过的错误直接用自身文案）。`extensions` 同时携带 `code`、`request_id`、
+  `WithExtra` 附加信息与字段明细 `errors`。
 - **日志是 `*logrus.Logger`**：`contextx.Logger` 返回进程日志器，`gqlctx.Logger`
   包装成 `*logrus.Entry` 供 resolver 使用。
 - **令牌管理器由本模块按配置创建**：`newGraphQLModule` 内用 `deps.Config.JWT` 调

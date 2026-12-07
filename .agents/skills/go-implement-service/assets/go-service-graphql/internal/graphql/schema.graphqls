@@ -14,12 +14,13 @@
 # 浏览器调试：开发环境 GET 同一路径打开 GraphiQL，右侧 Docs 面板即接口文档
 #           （本文件里的 # 注释会原样出现在那里）
 #
-# 响应体是 {data, errors} 自有形状，**不套用** REST 的 {model, data, request_id}
-# 信封 —— 这是 GraphQL 规范决定的，不是遗漏。
+# 响应体是 GraphQL 规范的 {data, errors} 形状，与 REST 的裸资源 / RFC 9457 Problem Details
+# 分开解析。错误项的 extensions 携带与 REST 相同的 code，以及 request_id 和字段明细。
+# 列表分页类型见同目录 pagination.graphqls。
 #
 # 改完本文件必须重新生成代码，否则编译期就会报类型不匹配：
 #
-#   go run github.com/99designs/gqlgen generate
+#   go tool gqlgen generate
 
 # unix 秒时间戳标量（Go 侧对应 internal/graphql/scalar.Timestamp）。
 #

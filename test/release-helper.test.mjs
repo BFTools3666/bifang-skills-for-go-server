@@ -208,7 +208,7 @@ test('verifies a collected Go ZIP against stage settings and starts the native b
         signal: AbortSignal.timeout(200),
       }).catch(() => undefined);
       if (response?.ok) {
-        payload = (await response.json()).data;
+        payload = await response.json();
         break;
       }
       await delay(100);
@@ -221,34 +221,4 @@ test('verifies a collected Go ZIP against stage settings and starts the native b
     server.kill('SIGTERM');
     await closed;
   }
-});
-
-test('Go ship retains the existing legacy route and beta archive naming', {
-  skip: process.platform === 'win32' && 'fixture verifies POSIX directory symlinks',
-}, async t => {
-  const { scratch, root, cwd } = await fixture(t);
-  const target = 'linux/amd64';
-  const request = { root, target, stage: 'beta' };
-  const packageDirectory = path.join(cwd, 'cmd', 'harness-package');
-  fs.mkdirSync(packageDirectory);
-  fs.writeFileSync(path.join(packageDirectory, 'main.go'), 'package main\nfunc main() {}\n');
-  assert.equal(ship(request).command, 'node');
-
-  const betaConfig = path.join(cwd, 'configs', 'config-beta.yaml');
-  const profile = fs.readFileSync(betaConfig);
-  fs.unlinkSync(path.join(cwd, releaseScript));
-  fs.unlinkSync(betaConfig);
-  assert.deepEqual(ship(request), {
-    cwd, command: 'go', args: ['run', './cmd/harness-package', target],
-    artifact: path.join(cwd, 'dist', 'server-linux-amd64.zip'),
-  });
-  fs.writeFileSync(betaConfig, profile);
-  assert.equal(ship(request).artifact, path.join(cwd, 'dist', 'server-beta-linux-amd64.zip'));
-
-  const otherScripts = path.join(scratch, 'unrelated-scripts');
-  fs.mkdirSync(otherScripts);
-  fs.writeFileSync(path.join(otherScripts, 'harness-release.mjs'), "throw new Error('unrelated script');\n");
-  fs.rmdirSync(path.join(cwd, 'scripts'));
-  fs.symlinkSync(otherScripts, path.join(cwd, 'scripts'), 'dir');
-  assert.equal(ship(request).command, 'go');
 });

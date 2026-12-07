@@ -20,7 +20,7 @@ type LocaleOptions struct {
 	Query string
 }
 
-// Locale 按备选头、首选头、查询参数的优先级确定请求语言。
+// Locale 按首选头（X-Lang）、备选头（Accept-Language）、查询参数的优先级确定请求语言。
 func Locale(options LocaleOptions) gin.HandlerFunc {
 	return func(c *gin.Context) {
 		raw := pickLanguage(c, options)
@@ -28,19 +28,22 @@ func Locale(options LocaleOptions) gin.HandlerFunc {
 		c.Request = c.Request.WithContext(contextx.SetLocale(c.Request.Context(), locale))
 		c.Writer.Header().Set(constant.ContentLanguageHeader, locale)
 		c.Writer.Header().Add("Vary", headerOr(options.Header, "Accept-Language"))
+		if options.AltHeader != "" {
+			c.Writer.Header().Add("Vary", options.AltHeader)
+		}
 		c.Next()
 	}
 }
 
 // pickLanguage 按固定优先级读取客户端声明的语言。
 func pickLanguage(c *gin.Context, options LocaleOptions) string {
-	if options.AltHeader != "" {
-		if value := strings.TrimSpace(c.GetHeader(options.AltHeader)); value != "" {
+	if options.Header != "" {
+		if value := strings.TrimSpace(c.GetHeader(options.Header)); value != "" {
 			return value
 		}
 	}
-	if options.Header != "" {
-		if value := strings.TrimSpace(c.GetHeader(options.Header)); value != "" {
+	if options.AltHeader != "" {
+		if value := strings.TrimSpace(c.GetHeader(options.AltHeader)); value != "" {
 			return value
 		}
 	}

@@ -58,7 +58,7 @@ func (m *systemModule) liveness(c *gin.Context) {
 // @Description 返回服务名称、版本与当前运行环境，用于确认实例可用性。
 // @Tags        system
 // @Produce     json
-// @Success     200 {object} response.Body{data=HealthCheckResponse} "统一响应体"
+// @Success     200 {object} HealthCheckResponse "服务健康状态"
 // @Router      /api/v1/system/health-check [get]
 func (m *systemModule) healthCheck(c *gin.Context) {
 	payload := HealthCheckResponse{
@@ -67,5 +67,5 @@ func (m *systemModule) healthCheck(c *gin.Context) {
 		Version:   m.deps.Config.App.Version,
 		Env:       m.deps.Config.App.Env,
 	}
-	response.OK(c, "system", payload)
+	response.OK(c, payload)
 }
