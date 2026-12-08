@@ -11,4 +11,6 @@ description: 在毕方 Harness 中创建或维护 Go/Gin 服务，使用基线�
 
 按 [基础设施选项与接线](infrastructure.md) 和成员根目录的 `INFRASTRUCTURE.md` 核对已选驱动。修改 REST 时按 [Go API 文档](swagger.md) 同步 Swagger 合同。MongoDB 由 `go-server.persistence` 提供原生仓储与验证指引。
 
+实现或维护整包上传与 OTA 服务时，使用 [Go 应用更新服务](../../go-server-app-update/SKILL.md) 核对现有路由、客户端合同和随包验证材料。
+
 涉及自建服务的领域变化时，原型确认后一起评审新增功能、接口和数据定义，再进入实施。

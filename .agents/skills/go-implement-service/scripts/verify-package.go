@@ -5,27 +5,127 @@ import (
 	"bytes"
 	"crypto/sha256"
 	"debug/buildinfo"
+	"encoding/json"
 	"fmt"
 	"io"
 	"os"
+	"path"
+	"path/filepath"
 	"strings"
 )
 
-func verify(archive, expectedConfig, target, binary string) error {
+type publicFile struct {
+	Path   string `json:"path"`
+	Size   int64  `json:"size"`
+	SHA256 string `json:"sha256"`
+}
+
+func checkPublicBytes(reader io.Reader, file publicFile) ([]byte, error) {
+	data, err := io.ReadAll(io.LimitReader(reader, file.Size+1))
+	if err != nil {
+		return nil, err
+	}
+	if int64(len(data)) != file.Size || fmt.Sprintf("%x", sha256.Sum256(data)) != file.SHA256 {
+		return nil, fmt.Errorf("公开验证材料与构建预览不匹配: %s", file.Path)
+	}
+	return data, nil
+}
+
+func publicEntry(name string) bool {
+	clean := path.Clean(strings.ReplaceAll(name, "\\", "/"))
+	first, _, _ := strings.Cut(strings.TrimPrefix(clean, "/"), "/")
+	return strings.EqualFold(first, "update-verification")
+}
+
+func bundle(archive, output, root string, public []publicFile) (err error) {
+	files, err := zip.OpenReader(archive)
+	if err != nil {
+		return err
+	}
+	defer files.Close()
+	file, err := os.OpenFile(output, os.O_WRONLY|os.O_CREATE|os.O_EXCL, 0600)
+	if err != nil {
+		return err
+	}
+	defer func() {
+		if closeErr := file.Close(); err == nil {
+			err = closeErr
+		}
+	}()
+	writer := zip.NewWriter(file)
+	for _, entry := range files.File {
+		if publicEntry(entry.Name) {
+			return fmt.Errorf("原始 ZIP 已占用公开验证材料目录: %s", entry.Name)
+		}
+		if err := writer.Copy(entry); err != nil {
+			return err
+		}
+	}
+	for _, expected := range public {
+		source, err := os.Open(filepath.Join(root, filepath.FromSlash(expected.Path)))
+		if err != nil {
+			return err
+		}
+		data, readErr := checkPublicBytes(source, expected)
+		closeErr := source.Close()
+		if readErr != nil {
+			return readErr
+		}
+		if closeErr != nil {
+			return closeErr
+		}
+		header := &zip.FileHeader{Name: expected.Path, Method: zip.Deflate}
+		header.SetMode(0644)
+		entry, err := writer.CreateHeader(header)
+		if err != nil {
+			return err
+		}
+		if _, err := entry.Write(data); err != nil {
+			return err
+		}
+	}
+	return writer.Close()
+}
+
+func verify(archive, expectedConfig, target, binary string, public []publicFile) error {
 	files, err := zip.OpenReader(archive)
 	if err != nil {
 		return err
 	}
 	defer files.Close()
 	entries := make(map[string]*zip.File, 2)
+	declared := make(map[string]publicFile, len(public))
+	for _, file := range public {
+		declared[file.Path] = file
+	}
 	for _, entry := range files.File {
-		if entry.Name != "config.yaml" && entry.Name != binary {
+		isPublic := len(public) > 0 && publicEntry(entry.Name)
+		if entry.Name != "config.yaml" && entry.Name != binary && !isPublic {
 			continue
 		}
 		if entries[entry.Name] != nil || !entry.Mode().IsRegular() || entry.UncompressedSize64 == 0 {
 			return fmt.Errorf("ZIP 中的 %s 应为唯一且非空的普通文件", entry.Name)
 		}
 		entries[entry.Name] = entry
+		if isPublic {
+			file, ok := declared[entry.Name]
+			if !ok {
+				return fmt.Errorf("ZIP 含未声明的公开验证材料: %s", entry.Name)
+			}
+			reader, err := entry.Open()
+			if err != nil {
+				return err
+			}
+			_, readErr := checkPublicBytes(reader, file)
+			reader.Close()
+			if readErr != nil {
+				return readErr
+			}
+			delete(declared, entry.Name)
+		}
+	}
+	if len(declared) != 0 {
+		return fmt.Errorf("ZIP 缺少已声明的公开验证材料")
 	}
 	if entries["config.yaml"] == nil || entries[binary] == nil {
 		return fmt.Errorf("ZIP 根目录需要 %s 和 config.yaml", binary)
@@ -90,12 +190,30 @@ func verify(archive, expectedConfig, target, binary string) error {
 }
 
 func main() {
-	if len(os.Args) != 5 {
-		fmt.Fprintln(os.Stderr, "需要 ZIP、合并配置、目标和二进制文件名")
-		os.Exit(2)
-	}
-	if err := verify(os.Args[1], os.Args[2], os.Args[3], os.Args[4]); err != nil {
+	if err := run(os.Args[1:]); err != nil {
 		fmt.Fprintln(os.Stderr, err)
 		os.Exit(1)
+	}
+}
+
+func run(args []string) error {
+	if len(args) != 5 && len(args) != 6 {
+		return fmt.Errorf("需要 ZIP 操作与公开验证材料清单")
+	}
+	data, err := os.ReadFile(args[len(args)-1])
+	if err != nil {
+		return err
+	}
+	var public []publicFile
+	if err := json.Unmarshal(data, &public); err != nil {
+		return err
+	}
+	switch {
+	case args[0] == "bundle" && len(args) == 5:
+		return bundle(args[1], args[2], args[3], public)
+	case args[0] == "verify" && len(args) == 6:
+		return verify(args[1], args[2], args[3], args[4], public)
+	default:
+		return fmt.Errorf("无效的 ZIP 操作")
 	}
 }

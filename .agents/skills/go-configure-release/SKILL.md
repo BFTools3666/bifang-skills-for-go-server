@@ -11,3 +11,5 @@ description: 按 Go 成员实际配置核对生产参数，从生产覆盖与基
 4. 使用 Harness 返回的归档路径和制品清单交付。验收核对 ZIP 根目录的 `server` 或 `server.exe`、二进制实际目标、`config.yaml` 及其与阶段合并配置的一致性。清单记录服务启动参数和环境选择顺序。选择制品 E2E 后在目标或等效环境中解包、提供运行依赖并核对健康探针。
 
 成员打包入口为 `scripts/harness-release.mjs`，它同时导出各阶段（含 `config-test.yaml`）的合并配置供验收比对。
+
+成员声明[随包公开验证材料](https://github.com/BFTools3666/bifang-skills-for-release/blob/main/.agents/skills/bifang-release-workflow/references/public-verification.md)时，Harness 将匹配的文件与原始服务制品合并，使用归档副本验收并记录各公开指纹。`--apply` 后确认 `manifest` 的 `verification.artifacts` 中 `publicVerification` 列出每个声明文件，缺失时停止交付。部署时使用归档副本并保留包内目录。

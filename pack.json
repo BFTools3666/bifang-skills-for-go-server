@@ -12,7 +12,9 @@
       "skill": ".agents/skills/go-implement-service/SKILL.md",
       "creationForm": "references/creation-form.json",
       "includes": [
-        "go-server.package"
+        "go-server.package",
+        "go-server.persistence",
+        "go-server.app-update"
       ],
       "projectEntry": true,
       "memberSuffix": "server",
@@ -114,6 +116,14 @@
       ]
     },
     {
+      "id": "go-server.app-update",
+      "keywords": ["应用更新", "整包升级", "OTA", "更新签名", "安装包上传", "升级清单", "更新网关"],
+      "title": "Go 应用更新服务与制品验证",
+      "phase": "implement",
+      "skill": ".agents/skills/go-server-app-update/SKILL.md",
+      "requires": ["go-server.adapter"]
+    },
+    {
       "id": "go-server.package",
       "keywords": ["Go 发布包", "服务打包", "ZIP", "生产配置"],
       "title": "配置并打包 Go 服务",
@@ -121,7 +131,8 @@
       "skill": ".agents/skills/go-configure-release/SKILL.md",
       "packageForm": "references/package-form.json",
       "requires": [
-        "go-server.adapter"
+        "go-server.adapter",
+        "release.workflow"
       ],
       "hooks": {
         "ship": ".agents/skills/go-implement-service/scripts/workspace.mjs"

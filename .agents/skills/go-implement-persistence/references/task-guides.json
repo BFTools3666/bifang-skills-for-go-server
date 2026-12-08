@@ -1,0 +1,6 @@
+[
+  {
+    "file": "references/migration.md",
+    "triggers": ["数据库迁移", "在线迁移", "生产切换", "迁移台账", "回填中断", "AutoMigrate"]
+  }
+]
