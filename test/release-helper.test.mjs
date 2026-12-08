@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { spawn, spawnSync } from 'node:child_process';
-import { createHash } from 'node:crypto';
+import { createHash, generateKeyPairSync } from 'node:crypto';
 import { once } from 'node:events';
 import fs from 'node:fs';
 import net from 'node:net';
@@ -8,8 +8,8 @@ import os from 'node:os';
 import path from 'node:path';
 import test from 'node:test';
 import { setTimeout as delay } from 'node:timers/promises';
-import { inflateRawSync } from 'node:zlib';
-import { initialize, ship, verifyArtifacts } from '../.agents/skills/go-implement-service/scripts/workspace.mjs';
+import { crc32, inflateRawSync } from 'node:zlib';
+import { collectArtifacts, initialize, ship, verifyArtifacts } from '../.agents/skills/go-implement-service/scripts/workspace.mjs';
 
 const releaseScript = 'scripts/harness-release.mjs';
 
@@ -85,13 +85,16 @@ function entries(zip, decode = true) {
     const mode = (zip.readUInt32LE(central + 38) >>> 16) & 0o777;
     const local = zip.readUInt32LE(central + 42);
     assert.equal(zip.readUInt32LE(local), 0x04034b50);
-    assert.equal(zip.readUInt32LE(local + 14), crc);
-    assert.equal(zip.readUInt32LE(local + 18), compressedSize);
+    if ((zip.readUInt16LE(local + 6) & 8) === 0) {
+      assert.equal(zip.readUInt32LE(local + 14), crc);
+      assert.equal(zip.readUInt32LE(local + 18), compressedSize);
+    }
     assert.equal(zip.readUInt16LE(local + 26), nameLength);
     assert.equal(zip.toString('utf8', local + 30, local + 30 + nameLength), name);
     const data = local + 30 + nameLength + zip.readUInt16LE(local + 28);
     const content = inflateRawSync(zip.subarray(data, data + compressedSize));
     assert.equal(content.length, zip.readUInt32LE(central + 24));
+    assert.equal(crc32(content), crc);
     result.set(name, { content: decode ? content.toString('utf8') : content, mode, crc });
     central += 46 + nameLength + zip.readUInt16LE(central + 30) + zip.readUInt16LE(central + 32);
   }
@@ -144,7 +147,7 @@ test('generated Node release helper publishes distinct test, beta and release ZI
   assert.deepEqual(fs.readdirSync(path.join(cwd, 'dist')).sort(), targets.map(item => item.file).sort());
 });
 
-test('verifies a collected Go ZIP against stage settings and starts the native binary from the archive', {
+test('validates the stage configuration and public verification material of a Go ZIP and starts its native binary', {
   timeout: 180_000,
 }, async t => {
   const go = spawnSync('go', ['env', '-json', 'GOHOSTOS', 'GOHOSTARCH'], { encoding: 'utf8' });
@@ -156,17 +159,34 @@ test('verifies a collected Go ZIP against stage settings and starts the native b
 
   const { root, cwd, scratch } = await fixture(t);
   const identity = { source: 'commit', stage: 'release' };
-  const route = ship({ root, target, stage: identity.stage });
+  const publicPath = 'update-verification/xxissuer.pem';
+  const { publicKey, privateKey } = generateKeyPairSync('ed25519');
+  const publicBytes = Buffer.from(publicKey.export({ format: 'pem', type: 'spki' }));
+  const publicPathOnDisk = path.join(cwd, publicPath);
+  fs.mkdirSync(path.dirname(publicPathOnDisk));
+  fs.writeFileSync(publicPathOnDisk, publicBytes);
+  fs.writeFileSync(path.join(cwd, 'update-verification', 'test-private.pem'), privateKey.export({ format: 'pem', type: 'pkcs8' }));
+  fs.writeFileSync(path.join(cwd, 'update-verification.json'), JSON.stringify({ publicKeys: [publicPath] }));
+  const route = await ship({ root, target, stage: identity.stage, skillResource: (_, resource) => new URL(
+    '../../bifang-skills-for-release/.agents/skills/bifang-release-workflow/' + resource, import.meta.url,
+  ) });
+  assert.equal(route.buildOutputEnv, 'BIFANG_BUILD_OUTPUT');
+  assert.equal(route.collectsDeclaredArtifact, true);
   const env = { ...process.env, BIFANG_STAGE: identity.stage };
   const built = spawnSync(process.execPath, route.args, { cwd, env, encoding: 'utf8', timeout: 120_000 });
   assert.equal(built.status, 0, built.stderr || built.error?.message);
-  const archived = path.join(scratch, 'artifact.zip');
-  fs.copyFileSync(route.artifact, archived);
-  const artifacts = [archived];
+  const buildOutput = fs.mkdtempSync(path.join(scratch, 'build-output-'));
+  const artifacts = collectArtifacts({ route, buildOutput });
+  assert.equal(verifyArtifacts({ root, route: { ...route, publicVerification: undefined }, identity,
+    artifacts: [route.artifact] }).archive.status, 'passed');
+  assert.throws(() => verifyArtifacts({ root, route, identity, artifacts: [route.artifact] }), /缺少已声明的公开验证材料/u);
   const { archive, startup } = verifyArtifacts({ root, route, identity, artifacts });
   assert.equal(archive.status, 'passed');
   assert.equal(archive.target, target);
   assert.equal(archive.stageConfig, 'matched');
+  assert.deepEqual(archive.publicVerification, [{ path: publicPath, size: publicBytes.length,
+    sha256: createHash('sha256').update(publicBytes).digest('hex'),
+    fingerprint: createHash('sha256').update(publicKey.export({ format: 'der', type: 'spki' })).digest('hex') }]);
   assert.equal(startup.status, 'not-run');
   assert.deepEqual(startup.args, ['-c', 'config.yaml', '-e', 'release']);
   assert.deepEqual(startup.environmentPrecedence, ['-e', 'BIFANG_STAGE', 'APP_ENV', 'config.yaml app.env', 'default']);
@@ -181,9 +201,35 @@ test('verifies a collected Go ZIP against stage settings and starts the native b
 
   const unpacked = path.join(scratch, 'unpacked');
   fs.mkdirSync(unpacked);
-  for (const [name, file] of entries(fs.readFileSync(archived), false)) {
-    fs.writeFileSync(path.join(unpacked, name), file.content, { mode: file.mode });
+  const unpackedEntries = entries(fs.readFileSync(artifacts[0]), false);
+  assert.deepEqual([...unpackedEntries.keys()], [startup.executable, 'config.yaml', publicPath]);
+  for (const [name, file] of unpackedEntries) {
+    const destination = path.join(unpacked, name);
+    fs.mkdirSync(path.dirname(destination), { recursive: true });
+    fs.writeFileSync(destination, file.content, { mode: file.mode });
   }
+  assert.deepEqual(fs.readFileSync(path.join(unpacked, publicPath)), publicBytes);
+
+  // ZIP names occur in the local header and central directory. Preserve their lengths for this alias fixture.
+  const aliased = fs.readFileSync(artifacts[0]);
+  const originalName = Buffer.from(publicPath);
+  const aliasedName = Buffer.from('./update-verification/issuer.pem');
+  assert.equal(aliasedName.length, originalName.length);
+  let replaced = 0;
+  for (let offset = aliased.indexOf(originalName); offset !== -1; offset = aliased.indexOf(originalName, offset + originalName.length)) {
+    aliasedName.copy(aliased, offset);
+    replaced++;
+  }
+  assert.equal(replaced, 2);
+  const aliasArtifact = path.join(scratch, 'aliased.zip');
+  fs.writeFileSync(aliasArtifact, aliased);
+  const aliasOutput = fs.mkdtempSync(path.join(scratch, 'build-output-'));
+  assert.throws(() => collectArtifacts({ route: { ...route, artifact: aliasArtifact }, buildOutput: aliasOutput }), /原始 ZIP 已占用公开验证材料目录/u);
+  assert.throws(() => verifyArtifacts({ root, route, identity, artifacts: [aliasArtifact] }), /ZIP 含未声明的公开验证材料/u);
+
+  fs.writeFileSync(publicPathOnDisk, Buffer.from('tampered source'));
+  const tamperedOutput = fs.mkdtempSync(path.join(scratch, 'build-output-'));
+  assert.throws(() => collectArtifacts({ route, buildOutput: tamperedOutput }), /与构建预览不匹配/u);
   const packagedConfig = fs.readFileSync(path.join(unpacked, startup.config));
   assert.equal(archive.configSha256, createHash('sha256').update(packagedConfig).digest('hex'));
 

@@ -1,5 +1,5 @@
 import { spawnSync } from 'node:child_process';
-import { lstatSync, mkdtempSync, readFileSync, rmSync } from 'node:fs';
+import { lstatSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { readFile } from 'node:fs/promises';
 import os from 'node:os';
 import path from 'node:path';
@@ -65,7 +65,8 @@ export async function initialize({ root, identity, options, backendClients = [] 
     '再补齐相应配置。使用 `configs/config-dev.yaml`、`config-test.yaml`、`config-beta.yaml` 与 `config-release.yaml` 配置各阶段。' +
     '选择 `go-server.local-build` 后可通过 Harness 的 `build --local go-server.local-build` 构建并收集本机开发二进制。\n\n' +
     '用 `node scripts/harness-release.mjs --output <新文件>` 预览合并配置，' +
-    '由 Harness 的 `build` 入口调用成员打包脚本，按发布阶段收集并归档 ZIP。目标示例 `darwin/arm64`。\n');
+    '由 Harness 的 `build` 入口调用成员打包脚本，按发布阶段收集并归档 ZIP。目标示例 `darwin/arm64`。\n\n' +
+    '若更新服务读取公开验证材料，按 `go-server.app-update` 声明随包文件，并随二进制解包部署。\n');
   return { member: id, options: selected };
 }
 
@@ -93,14 +94,20 @@ export function version({ root, stage = 'release' }) {
   return result.stdout.trim();
 }
 
-export function ship({ root, target, stage = 'release' }) {
+export function ship({ root, target, stage = 'release', skillResource }) {
   if (!targets.test(target)) throw new Error('Go 交付目标应为 darwin|linux|windows 与 amd64|arm64 的组合');
   const cwd = locate(root);
   const runner = releaseRunner(cwd, target);
   const beta = stage === 'beta' && (runner.command === 'node' ||
     lstatSync(path.join(cwd, 'configs/config-beta.yaml'), { throwIfNoEntry: false })?.isFile());
   const artifact = 'server-' + (stage === 'test' || beta ? stage + '-' : '') + target.replace('/', '-') + '.zip';
-  return { cwd, ...runner, artifact: path.join(cwd, 'dist', artifact) };
+  const route = { cwd, ...runner, artifact: path.join(cwd, 'dist', artifact) };
+  if (!lstatSync(path.join(cwd, 'update-verification.json'), { throwIfNoEntry: false })) return route;
+  return import(skillResource('release.workflow', 'scripts/public-verification.mjs').href).then(({ readPublicVerification }) => {
+    const publicVerification = readPublicVerification(cwd);
+    return publicVerification.length ? { ...route, publicVerification, buildOutputEnv: 'BIFANG_BUILD_OUTPUT',
+      collectsDeclaredArtifact: true } : route;
+  });
 }
 
 function inspectionCommand(command, args, { cwd, env }, label) {
@@ -109,6 +116,23 @@ function inspectionCommand(command, args, { cwd, env }, label) {
     throw new Error(label + '：' + (result.error?.message ?? (result.stderr.trim() || '命令执行失败')));
   }
   return result.stdout.trim();
+}
+
+function archiveInspection(args, cwd, label) {
+  const env = { ...process.env, GOWORK: 'off', GO111MODULE: 'off' };
+  delete env.GOOS;
+  delete env.GOARCH;
+  return inspectionCommand('go', ['run', packageVerifier, ...args], { cwd, env }, label);
+}
+
+export function collectArtifacts({ route, buildOutput }) {
+  if (!route.publicVerification?.length) return [route.artifact];
+  if (!buildOutput) throw new Error('Go 公开验证材料需要本轮构建输出目录');
+  const manifest = path.join(buildOutput, 'public-verification.json');
+  writeFileSync(manifest, JSON.stringify(route.publicVerification), { flag: 'wx' });
+  const archive = path.join(buildOutput, path.basename(route.artifact));
+  archiveInspection(['bundle', route.artifact, archive, route.cwd, manifest], buildOutput, 'Go ZIP 随包公开验证材料写入失败');
+  return [archive];
 }
 
 function startupEvidence(cwd, binary, stage) {
@@ -162,11 +186,13 @@ export function verifyArtifacts({ root, route, identity, artifacts }) {
     if (environment !== stage && (!environment || environment !== startup.runtimeEnvironment)) {
       throw new Error('Go 合并配置中的 app.env 与所选阶段不一致：' + stage);
     }
-    const configSha256 = inspectionCommand('go', ['run', packageVerifier, artifacts[0], expectedConfig, target, binary],
-      { cwd: scratch, env: { ...env, GOWORK: 'off', GO111MODULE: 'off' } }, 'Go ZIP 验收失败');
+    const manifest = path.join(scratch, 'public-verification.json');
+    writeFileSync(manifest, JSON.stringify(route.publicVerification ?? []), { flag: 'wx' });
+    const configSha256 = archiveInspection(['verify', artifacts[0], expectedConfig, target, binary, manifest], scratch,
+      'Go ZIP 验收失败');
     return {
       archive: { status: 'passed', binary, target, config: 'config.yaml', configSha256,
-        stageConfig: 'matched' },
+        stageConfig: 'matched', ...(route.publicVerification ? { publicVerification: route.publicVerification } : {}) },
       startup,
     };
   } finally {

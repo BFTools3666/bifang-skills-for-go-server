@@ -1,0 +1,5 @@
+# Go 数据库迁移
+
+1. 从部署启动参数和实际合并配置确认驱动、目标实例和版本。核对 `database.auto_migrate` 或项目等效配置，以及入口是否根据空库、已有业务表或台账切换路径。采用 GORM 模板时，追踪 `bootstrap.New`、`database.Migrate`、`model.AllModels` 和启动中的其他数据回填。开发空库可使用配置中的 AutoMigrate。维护既有正式库时按项目的迁移器和台账执行版本化变更。沿用模板、生产只靠 AutoMigrate 且没有台账时：加表、加可空列、加索引这类 AutoMigrate 能安全完成的增量变更可以继续用它，迁移证据的 `inspection.ledger.status` 填 `not-applicable` 并在 `detail` 写明“AutoMigrate 无台账”，库里已有数据时 `target.historyRequired` 仍填 `true` 并用代表性旧库演练；删列、改类型、改约束或数据回填须先引入版本化迁移器。选择 MongoDB 时按项目实际的集合、索引与版本化回填入口记录等效证据。
+2. 根据目标方言和版本核对迁移实际送给驱动的 SQL 与事务边界。项目执行器负责脚本拆分、语句分隔符和批次。沿部署入口验证复合语句、带引号或注释的分隔符和 DDL 提交行为。生产使用程序内的迁移器时，演练也调用同一制品及模式。遇到数据回填或 DDL 部分执行，读取实际结构与迁移台账后决定可重跑步骤。
+3. 在空库和代表性历史库，用部署入口测首次迁移、重复执行与中断后继续，按项目适用范围验证索引、约束、默认值、序列或自增高水位、关键数据和新旧二进制的读写。把 Go 的实际运行入口、制品、配置与结构证据交给 Harness 复核。`migrator` 写成可在演练和生产中逐字比对的入口与制品身份，例如 `server migrate@sha256:<二进制摘要>`；`mode` 写实际模式，例如 `auto_migrate` 或 `up`。字段格式与完整示例见 [迁移检查请求格式](https://github.com/BFTools3666/bifang-harness/blob/main/.agents/skills/bifang-workflow-stages/references/database-migration-check.md)。 [Harness 数据库迁移流程](https://github.com/BFTools3666/bifang-harness/blob/main/WORKFLOWS.md#数据库迁移)
