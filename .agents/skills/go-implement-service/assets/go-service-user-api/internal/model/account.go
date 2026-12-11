@@ -37,8 +37,8 @@ type Account struct {
 	Nickname     string     `gorm:"size:64;comment:昵称，用于生成默认组织名" json:"nickname"`
 	Status       int8       `gorm:"not null;default:1;index;comment:状态 0禁用 1正常" json:"status"`
 	TokenVersion int64      `gorm:"not null;default:0;comment:令牌版本，自增即吊销全部已签发令牌" json:"-"`
-	LastLoginAt  *Timestamp `gorm:"comment:最后登录时间（unix 秒，未登录过为 NULL）" json:"last_login_at"`
-	LastLoginIP  string     `gorm:"size:64;comment:最后登录IP" json:"last_login_ip"`
+	LastLoginAt  *Timestamp `gorm:"comment:最后登录时间（unix 秒，未登录过为 NULL）" json:"lastLoginAt"`
+	LastLoginIP  string     `gorm:"size:64;comment:最后登录IP" json:"lastLoginIp"`
 }
 
 // TableName 显式指定表名，不依赖 GORM 的复数化规则

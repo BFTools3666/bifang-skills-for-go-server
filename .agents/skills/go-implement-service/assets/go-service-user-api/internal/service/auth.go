@@ -141,7 +141,7 @@ func (s *AuthService) verifyRegisterCode(ctx context.Context, req *dto.RegisterR
 		targetType = model.VerificationTargetPhone
 		rawTarget = strings.TrimSpace(req.Phone)
 		if rawTarget == "" {
-			return 0, apperr.ErrVerificationTargetMissing.WithExtra("target_type", model.VerificationTargetPhone)
+			return 0, apperr.ErrVerificationTargetMissing.WithExtra("targetType", model.VerificationTargetPhone)
 		}
 	}
 

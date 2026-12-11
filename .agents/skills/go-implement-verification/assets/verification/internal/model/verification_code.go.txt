@@ -51,14 +51,14 @@ const (
 type VerificationCode struct {
 	Base
 	Target     string     `gorm:"size:128;not null;index:idx_verification_lookup,priority:1;comment:接收目标（邮箱或手机号）" json:"target"`
-	TargetType string     `gorm:"size:16;not null;index:idx_verification_lookup,priority:2;comment:目标类型 email/phone" json:"target_type"`
+	TargetType string     `gorm:"size:16;not null;index:idx_verification_lookup,priority:2;comment:目标类型 email/phone" json:"targetType"`
 	Scene      string     `gorm:"size:32;not null;index:idx_verification_lookup,priority:3;comment:使用场景" json:"scene"`
 	CodeHash   string     `gorm:"size:64;not null;comment:验证码哈希（sha256 hex，不存明文）" json:"-"`
 	Status     int8       `gorm:"not null;default:0;index;comment:状态 0待用 1已用 2作废" json:"status"`
 	Attempts   int        `gorm:"not null;default:0;comment:校验失败次数" json:"attempts"`
-	ExpiredAt  Timestamp  `gorm:"not null;index;comment:过期时间（unix 秒）" json:"expired_at"`
-	UsedAt     *Timestamp `gorm:"comment:消费时间（unix 秒，未消费为 NULL）" json:"used_at"`
-	SendIP     string     `gorm:"size:64;comment:发送请求来源 IP" json:"send_ip"`
+	ExpiredAt  Timestamp  `gorm:"not null;index;comment:过期时间（unix 秒）" json:"expiredAt"`
+	UsedAt     *Timestamp `gorm:"comment:消费时间（unix 秒，未消费为 NULL）" json:"usedAt"`
+	SendIP     string     `gorm:"size:64;comment:发送请求来源 IP" json:"sendIp"`
 }
 
 // TableName 显式指定表名，不依赖 GORM 的复数化规则

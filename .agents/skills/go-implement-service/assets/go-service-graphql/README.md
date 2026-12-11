@@ -172,7 +172,7 @@ go tool gqlgen generate
 - **`apperr.APIError` 是指针类型**：`errors.As` 的断言目标必须写 `*apperr.APIError`。
 - **文案本地化走 `i18n.T`**：基线没有 `APIError.Localize` 方法，错误文案由
   `i18n.T(locale, code)` 查词条渲染，规则与 REST 的 `response.Render` 一致
-  （`WithMessage` 过的错误直接用自身文案）。`extensions` 同时携带 `code`、`request_id`、
+  （`WithMessage` 过的错误直接用自身文案）。`extensions` 同时携带 `code`、`requestId`、
   `WithExtra` 附加信息与字段明细 `errors`。
 - **日志是 `*logrus.Logger`**：`contextx.Logger` 返回进程日志器，`gqlctx.Logger`
   包装成 `*logrus.Entry` 供 resolver 使用。

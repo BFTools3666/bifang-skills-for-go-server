@@ -18,10 +18,10 @@ type Account struct {
 	Phone       *string          `json:"phone"`
 	Nickname    string           `json:"nickname"`
 	Status      int8             `json:"status"`
-	LastLoginAt *model.Timestamp `json:"last_login_at"`
-	LastLoginIP string           `json:"last_login_ip"`
-	CreatedTime model.Timestamp  `json:"created_time"`
-	UpdatedTime model.Timestamp  `json:"updated_time"`
+	LastLoginAt *model.Timestamp `json:"lastLoginAt"`
+	LastLoginIP string           `json:"lastLoginIp"`
+	CreatedTime model.Timestamp  `json:"createdTime"`
+	UpdatedTime model.Timestamp  `json:"updatedTime"`
 }
 
 // NewAccount 实体转响应对象
@@ -47,10 +47,10 @@ func NewAccount(a *model.Account) *Account {
 type Org struct {
 	ID          model.ID        `json:"id"`
 	Name        string          `json:"name"`
-	OwnerID     model.ID        `json:"owner_id"`
-	IsDefault   bool            `json:"is_default"`
-	CreatedTime model.Timestamp `json:"created_time"`
-	UpdatedTime model.Timestamp `json:"updated_time"`
+	OwnerID     model.ID        `json:"ownerId"`
+	IsDefault   bool            `json:"isDefault"`
+	CreatedTime model.Timestamp `json:"createdTime"`
+	UpdatedTime model.Timestamp `json:"updatedTime"`
 }
 
 // NewOrg 实体转响应对象，实体为 nil 时返回 nil

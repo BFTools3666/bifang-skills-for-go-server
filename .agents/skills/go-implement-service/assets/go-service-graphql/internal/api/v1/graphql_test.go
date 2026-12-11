@@ -100,14 +100,14 @@ func TestGraphQLMeRequiresAuth(t *testing.T) {
 	}})
 
 	rec := postGraphQL(t, engine, `{"query":"{ me { account { username } } }"}`)
-	if requestID := rec.Header().Get("X-Request-Id"); requestID == "" || !strings.Contains(rec.Body.String(), `"request_id":"`+requestID+`"`) {
-		t.Errorf("extensions.request_id 应与 X-Request-Id 一致，实际: %s", rec.Body.String())
+	if requestID := rec.Header().Get("X-Request-Id"); requestID == "" || !strings.Contains(rec.Body.String(), `"requestId":"`+requestID+`"`) {
+		t.Errorf("extensions.requestId 应与 X-Request-Id 一致，实际: %s", rec.Body.String())
 	}
 
 	if rec.Code != http.StatusOK {
 		t.Fatalf("GraphQL 的业务错误也返回 200，实际 %d", rec.Code)
 	}
-	if !strings.Contains(rec.Body.String(), `"code":"auth_token_missing"`) {
+	if !strings.Contains(rec.Body.String(), `"code":"auth.token.missing"`) {
 		t.Errorf("错误码应出现在 extensions.code 中，实际: %s", rec.Body.String())
 	}
 }
@@ -139,7 +139,7 @@ func TestGraphQLSyntaxErrorIsNotMasked(t *testing.T) {
 		t.Errorf("协议错误应为 422，实际 %d", rec.Code)
 	}
 	body := rec.Body.String()
-	if strings.Contains(body, `"code":"internal_error"`) {
+	if strings.Contains(body, `"code":"server.internal"`) {
 		t.Errorf("语法错误被兜成了内部异常，应原样透出，实际: %s", body)
 	}
 	if !strings.Contains(body, "GRAPHQL_PARSE_FAILED") {

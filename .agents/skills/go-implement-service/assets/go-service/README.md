@@ -62,13 +62,13 @@ curl http://127.0.0.1:8080/api/v1/system/health-check
 | 读取 / 更新 | `200`，直接返回资源 JSON，不套信封 |
 | 创建 | `201`，返回新资源，有独立地址时带 `Location` |
 | 无返回内容 | `204`，无响应体 |
-| 页码分页 | `200`，`?page=1&page_size=20` → `{"items":[...],"page":1,"page_size":20,"total_size":N,"total_pages":M}` |
-| 游标分页 | `200`，`?page_size=20&page_token=...` → `{"items":[...],"page_size":20,"next_page_token":"..."}`（最后一页省略令牌） |
-| 失败 | RFC 9457 `application/problem+json`：`{"type":"about:blank","title":"Not Found","status":404,"detail":"<本地化说明>","instance":"/api/v1/...","code":"not_found","request_id":"..."}` |
+| 页码分页 | `200`，`?page=1&pageSize=20` → `{"items":[...],"page":1,"pageSize":20,"totalSize":N,"totalPages":M}` |
+| 游标分页 | `200`，`?pageSize=20&pageToken=...` → `{"items":[...],"pageSize":20,"nextPageToken":"..."}`（最后一页省略令牌） |
+| 失败 | RFC 9457 `application/problem+json`：`{"type":"about:blank","title":"Not Found","status":404,"detail":"<本地化说明>","instance":"/api/v1/...","code":"resource.notFound","requestId":"..."}` |
 
-- `items` 永不为 `null`；`page_size` 缺省 20、上限 100；排序用 AIP-132 `order_by=created_at desc,name`，只接受白名单列。
+- `items` 永不为 `null`；`pageSize` 缺省 20、上限 100；排序用 AIP-132 语义的 `orderBy=created_at desc,name`，只接受白名单列。
 - 列表响应带 RFC 8288 `Link` 头：页码分页给 `first`/`prev`/`next`/`last`，游标分页给 `next`。
-- 错误码是小写 snake_case（如 `auth_token_expired`、`validation_failed`）；字段校验失败返回 `422`，`errors` 数组逐项给出 `pointer`（JSON Pointer）、`code` 与本地化 `detail`。`WithExtra` 的附加信息作为扩展成员平铺输出。
+- 错误码用 `.` 分隔层级，段内多词用 camelCase（如 `auth.token.expired`、`route.notFound`）；字段校验失败返回 `422`，`errors` 数组逐项给出 `pointer`（JSON Pointer）、`code` 与本地化 `detail`。`WithExtra` 的附加信息作为扩展成员平铺输出。 用旧合同生成的服务按 [接口合同迁移记录](https://github.com/BFTools3666/bifang-skills-for-react/blob/main/.agents/skills/web-review-api-contract/references/contract-migrations.md) 迁移。
 - 响应头：所有响应带 `X-Request-Id`（合法客户端值原样回显）与 `X-Content-Type-Options: nosniff`；启用多语言时带 `Content-Language` 与 `Vary`；`401` 带 `WWW-Authenticate: Bearer`（令牌无效时加 `error="invalid_token"`）；`429` 带 `Retry-After`；`405` 带 `Allow`；令牌与账号资料响应带 `Cache-Control: no-store`。
 - 语言按 `X-Lang` → `Accept-Language` → 查询参数协商。
 

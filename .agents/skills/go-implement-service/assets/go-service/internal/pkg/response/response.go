@@ -2,7 +2,7 @@
 //
 // 成功响应直接返回资源本身；列表返回 items 与分页字段并附带 RFC 8288 Link 头；
 // 错误返回 application/problem+json。请求 ID 由 X-Request-Id 响应头携带，
-// 错误体额外保留 request_id 扩展成员便于排查。
+// 错误体额外保留 requestId 扩展成员便于排查。
 package response
 
 import (
@@ -39,7 +39,7 @@ type Problem struct {
 	// Code 是稳定的机器可读错误码（扩展成员）。
 	Code string `json:"code"`
 	// RequestID 是本次请求的追踪 ID（扩展成员）。
-	RequestID string `json:"request_id,omitempty"`
+	RequestID string `json:"requestId,omitempty"`
 	// Errors 是字段级校验明细（扩展成员）。
 	Errors []FieldProblem `json:"errors,omitempty"`
 	// Extensions 是其余扩展成员，与标准成员同级输出。
@@ -82,11 +82,11 @@ type PageBody[T any] struct {
 	// Page 是当前页码，从 1 开始。
 	Page int `json:"page"`
 	// PageSize 是每页条数。
-	PageSize int `json:"page_size"`
+	PageSize int `json:"pageSize"`
 	// TotalSize 是满足条件的总条数。
-	TotalSize int64 `json:"total_size"`
+	TotalSize int64 `json:"totalSize"`
 	// TotalPages 是总页数。
-	TotalPages int64 `json:"total_pages"`
+	TotalPages int64 `json:"totalPages"`
 }
 
 // CursorBody 是游标分页列表。
@@ -94,9 +94,9 @@ type CursorBody[T any] struct {
 	// Items 是当前页数据。
 	Items []T `json:"items"`
 	// PageSize 是每页条数。
-	PageSize int `json:"page_size"`
+	PageSize int `json:"pageSize"`
 	// NextPageToken 是下一页令牌；没有下一页时省略。
-	NextPageToken string `json:"next_page_token,omitempty"`
+	NextPageToken string `json:"nextPageToken,omitempty"`
 }
 
 // OK 以 200 返回资源本身。
@@ -144,7 +144,7 @@ func Cursor[T any](c *gin.Context, cursor query.Cursor, items []T, nextPageToken
 		items = []T{}
 	}
 	if nextPageToken != "" {
-		c.Header("Link", link(c, "next", map[string]string{"page_token": nextPageToken}))
+		c.Header("Link", link(c, "next", map[string]string{"pageToken": nextPageToken}))
 	}
 	c.JSON(http.StatusOK, CursorBody[T]{Items: items, PageSize: cursor.PageSize, NextPageToken: nextPageToken})
 }
@@ -213,7 +213,7 @@ func Render(c *gin.Context, err error) (int, Problem) {
 		problem.Errors = append(problem.Errors, FieldProblem{
 			Pointer: FieldPointer(field.Field),
 			Code:    field.Code,
-			Detail:  i18n.T(locale, "validate_"+field.Code),
+			Detail:  i18n.T(locale, "validation."+field.Code),
 		})
 	}
 	return apiErr.Status, problem
@@ -237,7 +237,7 @@ func writeProblemHeaders(c *gin.Context, problem Problem) {
 	if problem.Status == http.StatusUnauthorized {
 		// RFC 6750：携带了无效令牌时声明 invalid_token，缺少令牌时只声明方案。
 		challenge := "Bearer"
-		if strings.HasPrefix(problem.Code, "auth_token_") && problem.Code != "auth_token_missing" {
+		if strings.HasPrefix(problem.Code, "auth.token.") && problem.Code != "auth.token.missing" {
 			challenge += ` error="invalid_token"`
 		}
 		c.Header("WWW-Authenticate", challenge)

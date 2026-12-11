@@ -1,67 +1,67 @@
 # English error messages. Keys are the stable error codes defined in apperr.
-bad_request: Invalid request parameters
-unauthorized: Authentication required
-forbidden: You are not allowed to perform this operation
-not_found: The requested resource does not exist
-conflict: The requested resource conflicts
-validation_failed: Some request fields are invalid
-service_unavailable: The service is temporarily unavailable, please try again later
-unprocessable_content: The request cannot be accepted by business rules
-too_many_requests: Too many requests, please try again later
-internal_error: Internal server error
-route_not_found: The requested endpoint does not exist
-method_not_allowed: The request method is not supported
-unsupported_media_type: Unsupported request content type
-payload_too_large: Request payload is too large
+request.invalid: Invalid request parameters
+auth.required: Authentication required
+auth.forbidden: You are not allowed to perform this operation
+resource.notFound: The requested resource does not exist
+resource.conflict: The requested resource conflicts
+validation.failed: Some request fields are invalid
+server.unavailable: The service is temporarily unavailable, please try again later
+request.unprocessable: The request cannot be accepted by business rules
+request.rateLimited: Too many requests, please try again later
+server.internal: Internal server error
+route.notFound: The requested endpoint does not exist
+route.methodNotAllowed: The request method is not supported
+request.unsupportedMediaType: Unsupported request content type
+request.tooLarge: Request payload is too large
 
-auth_token_missing: Missing access token
-auth_token_invalid: Invalid access token
-auth_token_expired: Access token has expired
-auth_token_revoked: Access token has been revoked
-auth_token_malformed: Access token cannot be parsed
-auth_token_wrong_type: Access token type mismatch
-auth_token_sign_failed: Failed to sign access token
-auth_refresh_invalid: Invalid refresh token
-auth_refresh_expired: Refresh token has expired
-auth_credentials_invalid: Incorrect account or credential
-auth_account_disabled: The account has been disabled
-auth_signing_key_missing: Server signing key is missing
-auth_issuer_mismatch: Token issuer does not match this service
+auth.token.missing: Missing access token
+auth.token.invalid: Invalid access token
+auth.token.expired: Access token has expired
+auth.token.revoked: Access token has been revoked
+auth.token.malformed: Access token cannot be parsed
+auth.token.wrongType: Access token type mismatch
+auth.token.signFailed: Failed to sign access token
+auth.refresh.invalid: Invalid refresh token
+auth.refresh.expired: Refresh token has expired
+auth.credentials.invalid: Incorrect account or credential
+auth.account.disabled: The account has been disabled
+auth.signingKey.missing: Server signing key is missing
+auth.issuer.mismatch: Token issuer does not match this service
 
-account_not_found: Account does not exist
-account_exists: Account already exists
-account_password_weak: Password is too weak
-account_password_mismatch: Current password does not match
-account_username_taken: Username is already taken
-account_profile_locked: Account profile cannot be modified now
-account_phone_taken: Phone number is already taken
+account.notFound: Account does not exist
+account.exists: Account already exists
+account.password.weak: Password is too weak
+account.password.mismatch: Current password does not match
+account.username.taken: Username is already taken
+account.profile.locked: Account profile cannot be modified now
+account.phone.taken: Phone number is already taken
 
-org_not_found: Organization does not exist
-org_member_exists: Member already belongs to the organization
+org.notFound: Organization does not exist
+org.member.exists: Member already belongs to the organization
 
-verification_disabled: Verification code is not enabled
-verification_target_invalid: Invalid verification target format
-verification_target_missing: Missing verification target for this type
-verification_target_not_registered: This target has not been registered
-verification_scene_unsupported: Unsupported verification scene
-verification_code_required: Please request a verification code first
-verification_code_invalid: Incorrect verification code
-verification_code_expired: Verification code has expired, please request a new one
-verification_code_consumed: Verification code has already been used, please request a new one
-verification_code_attempts_exceeded: Too many incorrect attempts, please request a new code
-verification_code_too_frequent: Verification code sent too frequently, please try again later
-verification_code_daily_limit: Daily verification code limit reached
-verification_channel_unavailable: Verification channel is not configured, please contact the administrator
-verification_send_failed: Failed to send verification code
-verification_code_generate_failed: Failed to generate verification code
-verification_code_save_failed: Failed to save verification code
+verification.disabled: Verification code is not enabled
+verification.target.invalid: Invalid verification target format
+verification.target.missing: Missing verification target for this type
+verification.target.notRegistered: This target has not been registered
+verification.scene.unsupported: Unsupported verification scene
+verification.code.required: Please request a verification code first
+verification.code.invalid: Incorrect verification code
+verification.code.expired: Verification code has expired, please request a new one
+verification.code.consumed: Verification code has already been used, please request a new one
+verification.code.attemptsExceeded: Too many incorrect attempts, please request a new code
+verification.code.tooFrequent: Verification code sent too frequently, please try again later
+verification.code.dailyLimit: Daily verification code limit reached
+verification.channel.unavailable: Verification channel is not configured, please contact the administrator
+verification.send.failed: Failed to send verification code
+verification.code.generateFailed: Failed to generate verification code
+verification.code.saveFailed: Failed to save verification code
 
-validate_required: This field is required
-validate_username: Invalid username format
-validate_password: Invalid password format
-validate_email: Invalid email format
-validate_length: Invalid field length
-validate_format: Invalid field format
-validate_number: This field must be a number
-validate_url: This field must be a valid URL
-validate_oneof: This field value is out of the allowed range
+validation.required: This field is required
+validation.username: Invalid username format
+validation.password: Invalid password format
+validation.email: Invalid email format
+validation.length: Invalid field length
+validation.format: Invalid field format
+validation.number: This field must be a number
+validation.url: This field must be a valid URL
+validation.oneof: This field value is out of the allowed range

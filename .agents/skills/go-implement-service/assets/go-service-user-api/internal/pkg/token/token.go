@@ -41,10 +41,10 @@ type Claims struct {
 
 // Pair 令牌对
 type Pair struct {
-	AccessToken  string `json:"access_token"`
-	RefreshToken string `json:"refresh_token"`
-	TokenType    string `json:"token_type"`
-	ExpiresIn    int64  `json:"expires_in"` // access_token 有效期（秒）
+	AccessToken  string `json:"accessToken"`
+	RefreshToken string `json:"refreshToken"`
+	TokenType    string `json:"tokenType"`
+	ExpiresIn    int64  `json:"expiresIn"` // access_token 有效期（秒）
 }
 
 // Manager 令牌管理器

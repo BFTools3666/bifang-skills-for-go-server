@@ -66,14 +66,14 @@ func TestSuccessWritesTheBareResource(t *testing.T) {
 
 // TestPageWritesItemsTotalsAndLinks 验证页码分页字段与 RFC 8288 链接。
 func TestPageWritesItemsTotalsAndLinks(t *testing.T) {
-	c, recorder := newTestContext(t, "/api/v1/items?page=2&page_size=2&q=x", i18n.DefaultLocale)
+	c, recorder := newTestContext(t, "/api/v1/items?page=2&pageSize=2&q=x", i18n.DefaultLocale)
 	Page(c, query.Page{Page: 2, PageSize: 2}, 5, []string{"c", "d"})
 	payload := decode(t, recorder)
-	if payload["page"] != float64(2) || payload["page_size"] != float64(2) || payload["total_size"] != float64(5) || payload["total_pages"] != float64(3) {
+	if payload["page"] != float64(2) || payload["pageSize"] != float64(2) || payload["totalSize"] != float64(5) || payload["totalPages"] != float64(3) {
 		t.Fatalf("分页字段不正确：%v", payload)
 	}
 	link := recorder.Header().Get("Link")
-	for _, expected := range []string{`page=1&page_size=2&q=x>; rel="first"`, `page=1&page_size=2&q=x>; rel="prev"`, `page=3&page_size=2&q=x>; rel="next"`, `page=3&page_size=2&q=x>; rel="last"`} {
+	for _, expected := range []string{`page=1&pageSize=2&q=x>; rel="first"`, `page=1&pageSize=2&q=x>; rel="prev"`, `page=3&pageSize=2&q=x>; rel="next"`, `page=3&pageSize=2&q=x>; rel="last"`} {
 		if !strings.Contains(link, expected) {
 			t.Fatalf("Link 缺少 %s：%s", expected, link)
 		}
@@ -88,16 +88,16 @@ func TestPageWritesItemsTotalsAndLinks(t *testing.T) {
 
 // TestCursorWritesNextTokenOnlyWhenMoreRemain 验证游标分页字段与 next 链接。
 func TestCursorWritesNextTokenOnlyWhenMoreRemain(t *testing.T) {
-	c, recorder := newTestContext(t, "/api/v1/items?page_size=2", i18n.DefaultLocale)
+	c, recorder := newTestContext(t, "/api/v1/items?pageSize=2", i18n.DefaultLocale)
 	Cursor(c, query.Cursor{PageSize: 2}, []string{"a", "b"}, "next-token")
 	payload := decode(t, recorder)
-	if payload["next_page_token"] != "next-token" || !strings.Contains(recorder.Header().Get("Link"), `page_token=next-token>; rel="next"`) {
+	if payload["nextPageToken"] != "next-token" || !strings.Contains(recorder.Header().Get("Link"), `pageToken=next-token>; rel="next"`) {
 		t.Fatalf("游标分页不正确：%v %v", payload, recorder.Header())
 	}
 
 	c, recorder = newTestContext(t, "/api/v1/items", i18n.DefaultLocale)
 	Cursor(c, query.Cursor{}, []string{"z"}, "")
-	if _, exists := decode(t, recorder)["next_page_token"]; exists || recorder.Header().Get("Link") != "" {
+	if _, exists := decode(t, recorder)["nextPageToken"]; exists || recorder.Header().Get("Link") != "" {
 		t.Fatalf("最后一页不应带 next：%s", recorder.Body.String())
 	}
 }
@@ -115,7 +115,7 @@ func TestAbortWritesProblemDetails(t *testing.T) {
 	payload := decode(t, recorder)
 	expected := map[string]any{
 		"type": "about:blank", "title": "Unauthorized", "status": float64(401), "detail": "Access token has expired",
-		"instance": "/api/v1/auth/profile", "code": "auth_token_expired", "request_id": "test-request-id", "scheme": "Bearer",
+		"instance": "/api/v1/auth/profile", "code": "auth.token.expired", "requestId": "test-request-id", "scheme": "Bearer",
 	}
 	for key, value := range expected {
 		if payload[key] != value {
