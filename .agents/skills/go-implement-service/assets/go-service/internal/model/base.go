@@ -109,9 +109,9 @@ type Base struct {
 	// ID 是雪花主键；autoIncrement 必须显式关闭。
 	ID ID `gorm:"primaryKey;autoIncrement:false;column:id" json:"id"`
 	// CreatedTime 是创建时间（unix 秒）。
-	CreatedTime Timestamp `gorm:"autoCreateTime;column:created_time" json:"created_time"`
+	CreatedTime Timestamp `gorm:"autoCreateTime;column:created_time" json:"createdTime"`
 	// UpdatedTime 是更新时间（unix 秒）。
-	UpdatedTime Timestamp `gorm:"autoUpdateTime;column:updated_time" json:"updated_time"`
+	UpdatedTime Timestamp `gorm:"autoUpdateTime;column:updated_time" json:"updatedTime"`
 	// DeletedTime 是软删除时间戳（unix 秒），0 表示未删除。
 	DeletedTime soft_delete.DeletedAt `gorm:"column:deleted_time;softDelete:unix" json:"-"`
 }

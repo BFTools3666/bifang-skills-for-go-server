@@ -28,8 +28,8 @@ package model
 type Org struct {
 	Base
 	Name      string `gorm:"size:64;not null;index;comment:组织名" json:"name"`
-	OwnerID   ID     `gorm:"not null;index;comment:拥有者账号 ID，对应 accounts.id" json:"owner_id"`
-	IsDefault bool   `gorm:"not null;default:false;comment:是否为拥有者的默认组织" json:"is_default"`
+	OwnerID   ID     `gorm:"not null;index;comment:拥有者账号 ID，对应 accounts.id" json:"ownerId"`
+	IsDefault bool   `gorm:"not null;default:false;comment:是否为拥有者的默认组织" json:"isDefault"`
 }
 
 // TableName 显式指定表名，不依赖 GORM 的复数化规则

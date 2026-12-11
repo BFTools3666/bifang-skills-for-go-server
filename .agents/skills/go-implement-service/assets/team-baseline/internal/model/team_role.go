@@ -8,8 +8,8 @@ import (
 // OrganizationRole 是团队内的 RBAC 角色，复合唯一键供成员角色绑定校验归属。
 type OrganizationRole struct {
 	ID             ID                    `gorm:"primaryKey;autoIncrement:false;uniqueIndex:organization_role_identity" json:"id"`
-	CreatedTime    Timestamp             `gorm:"autoCreateTime" json:"created_time"`
-	UpdatedTime    Timestamp             `gorm:"autoUpdateTime" json:"updated_time"`
+	CreatedTime    Timestamp             `gorm:"autoCreateTime" json:"createdTime"`
+	UpdatedTime    Timestamp             `gorm:"autoUpdateTime" json:"updatedTime"`
 	DeletedTime    soft_delete.DeletedAt `gorm:"softDelete:unix" json:"-"`
 	OrganizationID ID                    `gorm:"not null;uniqueIndex:organization_role_code;uniqueIndex:organization_role_identity" json:"organizationId"`
 	Code           string                `gorm:"size:64;not null;uniqueIndex:organization_role_code" json:"code"`

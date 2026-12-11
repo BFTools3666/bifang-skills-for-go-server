@@ -9,7 +9,7 @@ type SendVerificationCodeRequest struct {
 	// Target 接收目标：邮箱地址或手机号
 	Target string `json:"target" binding:"required,max=128"`
 	// TargetType 目标类型：email / phone
-	TargetType string `json:"target_type" binding:"required,oneof=email phone"`
+	TargetType string `json:"targetType" binding:"required,oneof=email phone"`
 	// Scene 使用场景：register（留空默认）/ reset_password。
 	//
 	// 取值刻意不用 oneof 写死：合法场景由服务端的场景注册表定义
@@ -24,13 +24,13 @@ type SendVerificationCodeResponse struct {
 	// Target 脱敏后的接收目标，不回显完整邮箱/手机号
 	Target string `json:"target"`
 	// TargetType 目标类型
-	TargetType string `json:"target_type"`
+	TargetType string `json:"targetType"`
 	// Scene 实际生效的场景
 	Scene string `json:"scene"`
 	// ExpiresIn 验证码有效期（秒）
-	ExpiresIn int `json:"expires_in"`
+	ExpiresIn int `json:"expiresIn"`
 	// ResendAfter 距离下次可重发的秒数
-	ResendAfter int `json:"resend_after"`
+	ResendAfter int `json:"resendAfter"`
 	// Mock 是否处于模拟模式
 	Mock bool `json:"mock"`
 	// Code 验证码明文，**仅 mock 模式返回**。

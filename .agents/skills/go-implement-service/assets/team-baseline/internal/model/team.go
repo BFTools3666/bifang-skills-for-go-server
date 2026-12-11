@@ -8,8 +8,8 @@ import (
 // OrganizationUser 是团队内授权主体；退出后保留身份行以维持审计引用。
 type OrganizationUser struct {
 	ID             ID                    `gorm:"primaryKey;autoIncrement:false;uniqueIndex:organization_member_identity" json:"id"`
-	CreatedTime    Timestamp             `gorm:"autoCreateTime" json:"created_time"`
-	UpdatedTime    Timestamp             `gorm:"autoUpdateTime" json:"updated_time"`
+	CreatedTime    Timestamp             `gorm:"autoCreateTime" json:"createdTime"`
+	UpdatedTime    Timestamp             `gorm:"autoUpdateTime" json:"updatedTime"`
 	DeletedTime    soft_delete.DeletedAt `gorm:"softDelete:unix" json:"-"`
 	OrganizationID ID                    `gorm:"not null;uniqueIndex:organization_account;uniqueIndex:organization_member_identity" json:"organizationId"`
 	Organization   *Org                  `gorm:"foreignKey:OrganizationID;references:ID;constraint:OnDelete:RESTRICT" json:"-"`

@@ -1,6 +1,6 @@
 // Package query 提供页码分页、游标分页与排序的通用请求契约。
 //
-// 参数命名遵循 Google AIP-158 / AIP-132：page_size、page_token、order_by；
+// 参数命名遵循 Google AIP-158 / AIP-132 的语义，键名按接口约定使用 camelCase：pageSize、pageToken、orderBy；
 // 页码分页额外使用 page（从 1 开始）。
 package query
 
@@ -36,14 +36,14 @@ type Order struct {
 	Desc bool
 }
 
-// Page 是页码分页请求：?page=1&page_size=20&order_by=created_at desc。
+// Page 是页码分页请求：?page=1&pageSize=20&orderBy=created_at desc。
 type Page struct {
 	// Page 是当前页码，从 1 开始。
 	Page int `form:"page" json:"page"`
 	// PageSize 是每页条数。
-	PageSize int `form:"page_size" json:"page_size"`
+	PageSize int `form:"pageSize" json:"pageSize"`
 	// OrderBy 是 AIP-132 排序表达式，如 "created_at desc,name"。
-	OrderBy string `form:"order_by" json:"order_by"`
+	OrderBy string `form:"orderBy" json:"orderBy"`
 }
 
 // Normalize 把缺省或越界的页码与条数收敛到合法范围。
@@ -67,14 +67,14 @@ func (p Page) Offset() int {
 	return (page - 1) * size
 }
 
-// Cursor 是游标分页请求：?page_size=20&page_token=<opaque>。
+// Cursor 是游标分页请求：?pageSize=20&pageToken=<opaque>。
 type Cursor struct {
 	// PageSize 是每页条数。
-	PageSize int `form:"page_size" json:"page_size"`
-	// PageToken 是上一页响应的 next_page_token，首页为空。
-	PageToken string `form:"page_token" json:"page_token"`
+	PageSize int `form:"pageSize" json:"pageSize"`
+	// PageToken 是上一页响应的 nextPageToken，首页为空。
+	PageToken string `form:"pageToken" json:"pageToken"`
 	// OrderBy 是 AIP-132 排序表达式，翻页期间必须与首页一致。
-	OrderBy string `form:"order_by" json:"order_by"`
+	OrderBy string `form:"orderBy" json:"orderBy"`
 }
 
 // Normalize 把缺省或越界的条数收敛到合法范围。

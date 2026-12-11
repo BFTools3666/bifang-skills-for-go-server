@@ -16,7 +16,7 @@ type RegisterRequest struct {
 	Code string `json:"code" binding:"omitempty,numeric,max=16"`
 	// CodeType 验证码校验的目标类型：email / phone，留空默认 email。
 	// 决定用 Email 还是 Phone 去匹配验证码记录
-	CodeType string `json:"code_type" binding:"omitempty,oneof=email"`
+	CodeType string `json:"codeType" binding:"omitempty,oneof=email"`
 }
 
 // LoginRequest 登录请求，account 支持用户名或邮箱
@@ -27,13 +27,13 @@ type LoginRequest struct {
 
 // RefreshTokenRequest 刷新令牌请求
 type RefreshTokenRequest struct {
-	RefreshToken string `json:"refresh_token" binding:"required"`
+	RefreshToken string `json:"refreshToken" binding:"required"`
 }
 
 // ChangePasswordRequest 修改密码请求
 type ChangePasswordRequest struct {
-	OldPassword string `json:"old_password" binding:"required,max=64"`
-	NewPassword string `json:"new_password" binding:"required,password"`
+	OldPassword string `json:"oldPassword" binding:"required,max=64"`
+	NewPassword string `json:"newPassword" binding:"required,password"`
 }
 
 // ResetPasswordRequest 重置密码请求（忘记密码，匿名调用）
@@ -47,11 +47,11 @@ type ResetPasswordRequest struct {
 	// Target 接收验证码的邮箱或手机号，必须已绑定账号
 	Target string `json:"target" binding:"required,max=128"`
 	// TargetType 目标类型：email / phone
-	TargetType string `json:"target_type" binding:"required,oneof=email phone"`
+	TargetType string `json:"targetType" binding:"required,oneof=email phone"`
 	// Code 收到的验证码（场景固定为 reset_password）
 	Code string `json:"code" binding:"omitempty,numeric,max=16"`
 	// NewPassword 新密码
-	NewPassword string `json:"new_password" binding:"required,password"`
+	NewPassword string `json:"newPassword" binding:"required,password"`
 }
 
 // AuthResponse 登录/刷新成功响应
