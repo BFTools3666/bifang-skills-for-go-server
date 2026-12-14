@@ -203,6 +203,8 @@ test('validates the stage configuration and public verification material of a Go
   fs.mkdirSync(unpacked);
   const unpackedEntries = entries(fs.readFileSync(artifacts[0]), false);
   assert.deepEqual([...unpackedEntries.keys()], [startup.executable, 'config.yaml', publicPath]);
+  assert.equal(unpackedEntries.get(startup.executable).mode, 0o755);
+  assert.equal(unpackedEntries.get('config.yaml').mode, 0o600);
   for (const [name, file] of unpackedEntries) {
     const destination = path.join(unpacked, name);
     fs.mkdirSync(path.dirname(destination), { recursive: true });
