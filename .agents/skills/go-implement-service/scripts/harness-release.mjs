@@ -27,7 +27,7 @@ function archive(output, sources) {
   try {
     const directory = [];
     let offset = 0;
-    for (const source of sources) {
+    for (const { source, mode } of sources) {
       const info = fs.statSync(source);
       const name = Buffer.from(path.basename(source));
       const content = fs.readFileSync(source);
@@ -55,7 +55,8 @@ function archive(output, sources) {
       central.writeUInt32LE(0x02014b50, 0);
       central.writeUInt16LE(0x0314, 4);
       attributes.copy(central, 6);
-      central.writeUInt32LE((info.mode << 16) >>> 0, 38);
+      // Windows 的 stat.mode 不提供 Unix 执行位，按交付用途记录普通文件权限。
+      central.writeUInt32LE((mode << 16) >>> 0, 38);
       central.writeUInt32LE(offset, 42);
       directory.push(central, name);
       offset += local.length + name.length + compressed.length;
@@ -85,7 +86,7 @@ function packageService(goos, goarch, stage) {
       ...process.env, BIFANG_STAGE: stage, GOOS: goos, GOARCH: goarch, CGO_ENABLED: '0',
     });
     const candidate = path.join(temporary, 'server.zip');
-    archive(candidate, [binary, config]);
+    archive(candidate, [{ source: binary, mode: 0o100755 }, { source: config, mode: 0o100600 }]);
     const prefix = stage === 'release' ? 'server-' : 'server-' + stage + '-';
     const output = path.join('dist', prefix + goos + '-' + goarch + '.zip');
     fs.renameSync(candidate, output);
