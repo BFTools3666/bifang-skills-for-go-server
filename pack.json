@@ -3,6 +3,8 @@
   "id": "go-server",
   "title": "Go Server",
   "repository": { "url": "https://github.com/BFTools3666/bifang-skills-for-go-server", "branch": "main" },
+  "scanProbes": ["go"],
+  "developmentEnv": { "env": { "APP_ENV": "dev" }, "debug": { "GOTRACEBACK": "all" } },
   "capabilities": [
     {
       "id": "go-server.adapter",
