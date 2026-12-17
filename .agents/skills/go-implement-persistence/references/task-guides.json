@@ -2,5 +2,13 @@
   {
     "file": "references/migration.md",
     "triggers": ["数据库迁移", "在线迁移", "生产切换", "迁移台账", "回填中断", "AutoMigrate"]
+  },
+  {
+    "file": "references/bind-types.md",
+    "triggers": ["T04", "SQL 绑定类型", "数据库偶发参数类型错误", "数据库类型", "参数类型", "类型漂移", "整数宽度", "预编译语句", "数据库方言", "NULL 映射"]
+  },
+  {
+    "file": "references/query-efficiency.md",
+    "triggers": ["T02", "大数据量", "性能优化", "数据处理与资源效率", "大量数据", "内存上涨", "内存占用", "资源效率", "重复聚合", "取消计算", "长列表性能"]
   }
 ]

@@ -79,7 +79,7 @@
     },
     {
       "id": "go-server.persistence",
-      "keywords": ["GORM", "SQLite", "MySQL", "PostgreSQL", "MongoDB", "MongoDB Go Driver", "BSON", "数据库迁移", "仓储"],
+      "keywords": ["GORM", "SQLite", "MySQL", "PostgreSQL", "MongoDB", "MongoDB Go Driver", "BSON", "数据库迁移", "仓储", "T04", "参数类型", "数据库类型", "预编译语句", "T02", "大数据量", "查询成本", "数据库偶发参数类型错误"],
       "title": "Go 数据库与仓储",
       "phase": "implement",
       "skill": ".agents/skills/go-implement-persistence/SKILL.md",
@@ -89,7 +89,7 @@
     },
     {
       "id": "go-server.file-operations",
-      "keywords": ["Go 文件读写", "导入导出", "原子写入"],
+      "keywords": ["Go 文件读写", "导入导出", "原子写入", "T03", "文件一致性", "文件恢复", "写入文件时程序退出"],
       "title": "Go 文件操作",
       "phase": "implement",
       "skill": ".agents/skills/go-implement-file-operations/SKILL.md",
