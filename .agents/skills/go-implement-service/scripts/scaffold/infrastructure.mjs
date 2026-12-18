@@ -12,8 +12,8 @@ import {
 /** 依赖固定为本次核对的 SDK 版本，只为实际选中模板添加。 */
 const PROVIDER_DEPENDENCIES = {
   redis: "github.com/redis/go-redis/v9 v9.24.1",
-  ws: "github.com/coder/websocket v1.8.15",
-  grpc: "google.golang.org/grpc v1.85.0",
+  ws: "github.com/coder/websocket v1.8.16",
+  grpc: "google.golang.org/grpc v1.86.0",
   rabbitmq: "github.com/rabbitmq/amqp091-go v1.17.0",
   kafka: "github.com/twmb/franz-go v1.22.4",
   nats: "github.com/nats-io/nats.go v1.56.0",
@@ -278,7 +278,7 @@ export function adaptInfrastructureFile(file, source, options, id) {
       .filter((dependency) => dependency !== undefined)
     if (options.serverDatabase === "mongo") {
       source = source.replace(/^\s*go.mongodb.org\/mongo-driver\/v2 .*\n/gmu, "")
-      dependencies.push("go.mongodb.org/mongo-driver/v2 v2.10.1")
+      dependencies.push("go.mongodb.org/mongo-driver/v2 v2.11.0")
     }
     if (dependencies.length)
       source += `\nrequire (\n${dependencies.map((dependency) => "\t" + dependency).join("\n")}\n)\n`

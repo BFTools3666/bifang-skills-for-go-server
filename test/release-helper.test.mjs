@@ -13,13 +13,13 @@ import { collectArtifacts, initialize, ship, verifyArtifacts } from '../.agents/
 
 const releaseScript = 'scripts/harness-release.mjs';
 
-async function fixture(t, backendClients) {
+async function fixture(t, backendClients, options = {}) {
   const scratch = fs.mkdtempSync(path.join(os.tmpdir(), 'bifang-go-release-'));
   t.after(() => fs.rmSync(scratch, { recursive: true, force: true }));
   const projectId = 'release_fixture';
   const root = path.join(scratch, projectId);
   fs.mkdirSync(root);
-  const { member } = await initialize({ root, identity: { projectId, nameEn: 'Release Fixture' }, options: {}, backendClients });
+  const { member } = await initialize({ root, identity: { projectId, nameEn: 'Release Fixture' }, options, backendClients });
   return { scratch, root, cwd: path.join(root, member) };
 }
 
@@ -30,6 +30,20 @@ test('initializes a Go service with development origins on the host checkout', a
   assert.match(config, /^\s+- http:\/\/localhost:1420$/mu);
   assert.match(config, /^\s+- http:\/\/127\.0\.0\.1:1420$/mu);
   assert.ok(fs.existsSync(path.join(cwd, 'internal', 'middleware', 'logger_test.go')));
+});
+
+test('generated modules keep a single MongoDB version and add only the selected push driver', async t => {
+  const mongo = 'go.mongodb.org/mongo-driver/v2 v2.11.0';
+  for (const [serverDatabase, serverPush, driver] of [
+    ['mongo', 'grpc', 'google.golang.org/grpc v1.86.0'],
+    ['sqlite', 'ws', 'github.com/coder/websocket v1.8.16'],
+  ]) {
+    const { cwd } = await fixture(t, [], { serverDatabase, serverPush });
+    const lines = fs.readFileSync(path.join(cwd, 'go.mod'), 'utf8').split('\n').map(line => line.trim());
+    assert.deepEqual(lines.filter(line => line.startsWith('go.mongodb.org/mongo-driver/')),
+      [serverDatabase === 'mongo' ? mongo : mongo + ' // indirect']);
+    assert.deepEqual(lines.filter(line => /^(?:google\.golang\.org\/grpc|github\.com\/coder\/websocket) /u.test(line)), [driver]);
+  }
 });
 
 function fakeGo(scratch) {
